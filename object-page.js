@@ -374,12 +374,14 @@ async function renderGallery(itemData, entry) {
   }
 
   // controls bound once per page; they always act on the gallery rendered last
-  window.ObjectGallery = { photos, show, altFor, step, open: () => window.Lightbox?.open(current - offset) };
+  window.ObjectGallery = { photos, show, altFor, step, open: (opener) => window.Lightbox?.open(current - offset, opener) };
   if (!renderGallery.bound) {
     renderGallery.bound = true;
     document.querySelectorAll('[data-gallery-step]').forEach((b) => b.addEventListener('click', () => window.ObjectGallery.step(Number(b.dataset.galleryStep))));
-    enlarge.addEventListener('click', () => window.ObjectGallery.open());
-    main.addEventListener('click', () => window.ObjectGallery.open());
+    enlarge.addEventListener('click', () => window.ObjectGallery.open(enlarge));
+    // the photo opens the viewer too; it takes focus back when the viewer closes
+    main.tabIndex = -1;
+    main.addEventListener('click', () => window.ObjectGallery.open(main));
     // arrow keys step through the slides, except inside the 3D view where they rotate the model
     main.closest('figure').addEventListener('keydown', (e) => {
       if (e.target.closest('.viewer3d') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;

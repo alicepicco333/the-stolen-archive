@@ -1337,7 +1337,7 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
     padding: 1rem clamp(1rem, 3vw, 2rem);
 }
 .lightbox__count { font-size: 0.8rem; letter-spacing: 0.06em; color: #9A9AA8; }
-.lightbox__close { color: var(--fg); border-color: rgba(236, 236, 242, 0.5); }
+.lightbox__close, .lightbox__reset { color: var(--fg); border-color: rgba(236, 236, 242, 0.5); }
 .lightbox__stage { position: absolute; inset: 0; }
 #expandedImg {
     position: absolute; top: 50%; left: 50%;
@@ -1345,14 +1345,21 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
     transform: translate(-50%, -50%);
     cursor: zoom-in; touch-action: none; user-select: none;
 }
-.lightbox__step { position: absolute; top: 50%; z-index: 2; translate: 0 -50%; border-color: rgba(236, 236, 242, 0.6); color: #ECECF2; background: rgba(11, 11, 14, 0.6); }
-.lightbox__step:hover:not(:disabled), .lightbox__step:focus-visible { background: #ECECF2; color: #0B0B0E; }
+.lightbox__step, .lightbox__zoom .icon-btn { border-color: rgba(236, 236, 242, 0.6); color: #ECECF2; background: rgba(11, 11, 14, 0.6); }
+.lightbox__step { position: absolute; top: 50%; z-index: 2; translate: 0 -50%; }
+.lightbox__step:hover:not(:disabled), .lightbox__step:focus-visible,
+.lightbox__zoom .icon-btn:hover, .lightbox__zoom .icon-btn:focus-visible { background: #ECECF2; color: #0B0B0E; }
 .lightbox__step[hidden] { display: none; }
 .lightbox__step--prev { left: clamp(0.5rem, 2vw, 1.5rem); }
 .lightbox__step--next { right: clamp(0.5rem, 2vw, 1.5rem); }
+/* zoom out, zoom in and reset, centred at the bottom; on phones above the photo arrows */
+.lightbox__zoom { position: absolute; left: 50%; bottom: 1.25rem; z-index: 2; translate: -50% 0; display: flex; align-items: center; gap: 0.5rem; }
+.lightbox__close, .lightbox__reset { background: rgba(11, 11, 14, 0.6); white-space: nowrap; }
 @media (max-width: 600px) {
     #expandedImg { max-width: 100vw; max-height: calc(100vh - 10rem); }
     .lightbox__step { top: auto; bottom: 1.25rem; translate: none; }
+    .lightbox__zoom { bottom: 5.25rem; }
+    .lightbox__zoom .icon-btn { width: 44px; height: 44px; }
 }
 
 /* ---------- 8. Other pages ---------- */
