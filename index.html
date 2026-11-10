@@ -103,7 +103,7 @@
                     <p>Every object page says how the object left, who claims it and who holds it, with the sources for each position.</p>
                 </div>
                 <div class="atlas__map-wrap" data-reveal style="--delay: .1s">
-                    <div id="atlas-map" role="img" aria-label="World map with a line from each object's place of origin to the city where it is held today"></div>
+                    <div id="atlas-map" role="region" aria-label="World map with a line from each object's place of origin to the city where it is held today"></div>
                     <p class="atlas__legend mono">
                         <span><span class="legend-dot"></span>Place of origin</span>
                         <span><span class="legend-square"></span>Held today</span>
@@ -111,6 +111,8 @@
                         <span><span class="legend-line"></span>Removal</span>
                         <span><span class="legend-line legend-line--returned"></span>Since returned</span>
                     </p>
+                    <!-- the same routes as a list, for keyboard and screen reader users (the markers take no focus) -->
+                    <p class="atlas__list-link mono"><a href="atlas.html#atlas-list">All 30 routes as a list (Atlas) <span aria-hidden="true">→</span></a></p>
                 </div>
             </div>
         </section>

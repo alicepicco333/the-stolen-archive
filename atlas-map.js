@@ -1,6 +1,10 @@
 // Leaflet "then → now" map used on the home page and the Atlas page:
 // one point per place of origin, one square per holding city, an arc between them.
 // Needs Leaflet and inventory.js.
+// Keyboard and screen reader users get the routes as a list (the Atlas list, linked from the
+// home page): the markers are not in the Tab order and the map's layers are hidden from
+// assistive technology. The map itself (arrow keys pan, + and - zoom) and its zoom buttons
+// stay focusable.
 //
 //   const atlas = createAtlasMap(element, { onSelect: (no) => ... });
 //   atlas.highlight(5);   // emphasise object 005's route (null clears)
@@ -29,6 +33,8 @@ function createAtlasMap(el, { onSelect, bounds = [[-45, -160], [66, 178]] } = {}
     map.setMinZoom(baseZoom);
   }
   fit();
+  // the markers, arcs and pop-up panes repeat the route list: hidden from assistive technology
+  map.getPanes().mapPane.setAttribute('aria-hidden', 'true');
   map.on('zoomend', () => {
     if (map.getZoom() > baseZoom + 0.01) map.dragging.enable();
     else { map.dragging.disable(); map.fitBounds(bounds, { animate: false }); }
@@ -118,8 +124,10 @@ function createAtlasMap(el, { onSelect, bounds = [[-45, -160], [66, 178]] } = {}
   // position, so the map's clipped edge never cuts it. It flips below the marker near the
   // top of the screen, shifts inward near the sides, follows the marker while the map is
   // zoomed or dragged and hides when the marker leaves the map or the screen.
-  // Pointer: it opens on hover or keyboard focus. Touch: a tap docks it to the bottom of the
-  // screen with a link and a close button. Escape closes it.
+  // Pointer: it opens on hover and stays open while the pointer is on the marker or on the
+  // pop-up itself (so it can be read under a magnifier); it closes a moment after the pointer
+  // has left both. Touch: a tap docks it to the bottom of the screen with a link and a close
+  // button. Escape closes it.
   const touch = window.matchMedia('(hover: none)');
   const pop = document.createElement('div');
   pop.className = 'atlas-tip atlas-pop';
@@ -127,7 +135,12 @@ function createAtlasMap(el, { onSelect, bounds = [[-45, -160], [66, 178]] } = {}
   pop.setAttribute('role', 'tooltip');
   pop.hidden = true;
   document.body.appendChild(pop);
-  let open = null; // { marker, href }
+  let open = null; // { marker, href, onHide }
+  let leaveTimer = 0;
+  const stay = () => clearTimeout(leaveTimer);
+  const leave = () => { clearTimeout(leaveTimer); leaveTimer = setTimeout(hidePop, 300); };
+  pop.addEventListener('mouseenter', () => { if (!pop.classList.contains('is-docked')) stay(); });
+  pop.addEventListener('mouseleave', () => { if (!pop.classList.contains('is-docked')) leave(); });
 
   function placePop() {
     if (!open || pop.hidden || pop.classList.contains('is-docked')) return;
@@ -148,8 +161,10 @@ function createAtlasMap(el, { onSelect, bounds = [[-45, -160], [66, 178]] } = {}
     pop.style.left = `${left}px`;
     pop.style.top = `${top}px`;
   }
-  function showPop(marker, html, href, docked) {
-    open = { marker, href };
+  function showPop(marker, html, href, docked, onHide) {
+    stay();
+    if (open && open.marker !== marker) open.onHide?.();
+    open = { marker, href, onHide };
     pop.classList.toggle('is-docked', docked);
     pop.setAttribute('role', docked ? 'dialog' : 'tooltip');
     pop.innerHTML = html + (docked ? `<p class="atlas-pop__actions">${href ? `<a class="btn btn--signal" href="${href}">Open the object page</a>` : ''}<button type="button" class="btn">Close</button></p>` : '');
@@ -157,38 +172,40 @@ function createAtlasMap(el, { onSelect, bounds = [[-45, -160], [66, 178]] } = {}
     marker.getElement()?.setAttribute('aria-describedby', pop.id);
     if (docked) {
       pop.style.left = ''; pop.style.top = ''; pop.style.visibility = '';
-      pop.querySelector('button').addEventListener('click', () => { const mk = open?.marker; hidePop(); mk?.getElement()?.focus(); });
+      pop.querySelector('button').addEventListener('click', () => { hidePop(); el.focus({ preventScroll: true }); });
     } else placePop();
   }
   function hidePop() {
+    stay();
     if (!open) return;
     open.marker.getElement()?.removeAttribute('aria-describedby');
+    const { onHide } = open;
     open = null;
     pop.hidden = true;
+    onHide?.();
   }
   map.on('move zoom resize', placePop);
   window.addEventListener('scroll', placePop, { passive: true });
   window.addEventListener('resize', placePop);
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !open) return;
-    const mk = open.marker;
-    const docked = pop.classList.contains('is-docked');
+    // focus inside the docked pop-up goes back to the map (the markers take no focus)
+    const hadFocus = pop.contains(document.activeElement);
     hidePop();
-    if (docked) mk.getElement()?.focus();
+    if (hadFocus) el.focus({ preventScroll: true });
   });
   document.addEventListener('pointerdown', (e) => {
     if (open && pop.classList.contains('is-docked') && !pop.contains(e.target) && !el.contains(e.target)) hidePop();
   });
 
-  // pointer: hover or focus shows it; touch: a first tap docks it, a second tap on the same marker follows the link
-  function bindPop(marker, html, href, select) {
-    marker.on('mouseover focus', () => { if (!touch.matches) showPop(marker, html, href, false); });
-    marker.on('mouseout blur', () => { if (!touch.matches && open?.marker === marker) hidePop(); });
-    marker.on('click keypress', (e) => {
-      const key = e.originalEvent?.key;
-      if (e.type === 'keypress' && key !== 'Enter') return;
+  // pointer: hover shows it; touch: a first tap docks it, a second tap on the same marker follows the link.
+  // onHide runs when the pop-up closes (the origin markers clear their route highlight then).
+  function bindPop(marker, html, href, select, onHide) {
+    marker.on('mouseover', () => { if (!touch.matches) showPop(marker, html, href, false, onHide); });
+    marker.on('mouseout', () => { if (!touch.matches && open?.marker === marker) leave(); });
+    marker.on('click', () => {
       if (touch.matches && !(open?.marker === marker && pop.classList.contains('is-docked'))) {
-        showPop(marker, html, href, true);
+        showPop(marker, html, href, true, onHide);
         return;
       }
       if (select) select();
@@ -197,11 +214,10 @@ function createAtlasMap(el, { onSelect, bounds = [[-45, -160], [66, 178]] } = {}
 
   INVENTORY.forEach((o) => {
     const label = `${invNo(o.no)} ${o.title}`;
-    const origin = L.marker(o.from.coords, { icon: icon('atlas-origin', o.from.coords), title: `${label}: taken from ${o.from.label}`, keyboard: true }).addTo(map);
+    const origin = L.marker(o.from.coords, { icon: icon('atlas-origin', o.from.coords), title: `${label}: taken from ${o.from.label}`, keyboard: false }).addTo(map);
     bindPop(origin, `${label}<br>from ${o.from.label}<br>${o.returned ? `held in ${o.to.label}<br>${o.returned}` : `now ${o.to ? o.to.label : 'in various museums'}`}`,
-      `Object-page.html?no=${o.no}`, onSelect ? () => onSelect(o.no) : null);
-    origin.on('mouseover focus', () => highlight(o.no));
-    origin.on('mouseout blur', () => highlight(null));
+      `Object-page.html?no=${o.no}`, onSelect ? () => onSelect(o.no) : null, () => highlight(null));
+    origin.on('mouseover', () => highlight(o.no));
     origins[o.no] = origin;
 
     if (!o.to || o.to.coords.join() === o.from.coords.join()) return; // no single destination, or never left
@@ -213,12 +229,12 @@ function createAtlasMap(el, { onSelect, bounds = [[-45, -160], [66, 178]] } = {}
       const held = here.map((x) => `${invNo(x.no)} ${x.title}${x.returned ? ' <i>(since returned)</i>' : ''}`);
       // a city whose objects have all gone back is a former holder: hollow square
       const former = here.every((x) => x.returned);
-      const holder = L.marker(o.to.coords, { icon: icon(`atlas-holder${former ? ' is-former' : ''}`), title: `${former ? 'Formerly held in' : 'Held in'} ${o.to.label}`, keyboard: true })
+      const holder = L.marker(o.to.coords, { icon: icon(`atlas-holder${former ? ' is-former' : ''}`), title: `${former ? 'Formerly held in' : 'Held in'} ${o.to.label}`, keyboard: false })
         .addTo(map);
       // on touch the docked list links to each object
       const linked = here.map((x) => `<a href="Object-page.html?no=${x.no}">${invNo(x.no)} ${x.title}</a>${x.returned ? ' <i>(since returned)</i>' : ''}`);
-      holder.on('mouseover focus', () => { if (!touch.matches) showPop(holder, `<b>${o.to.label}</b><br>${held.join('<br>')}`, null, false); });
-      holder.on('mouseout blur', () => { if (!touch.matches && open?.marker === holder) hidePop(); });
+      holder.on('mouseover', () => { if (!touch.matches) showPop(holder, `<b>${o.to.label}</b><br>${held.join('<br>')}`, null, false); });
+      holder.on('mouseout', () => { if (!touch.matches && open?.marker === holder) leave(); });
       holder.on('click', () => { if (touch.matches) showPop(holder, `<b>${o.to.label}</b><br>${linked.join('<br>')}`, null, true); });
     }
   });

@@ -786,7 +786,6 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
     font-family: var(--font-mono);
     font-size: 0.75rem;
     line-height: 1.45;
-    pointer-events: none;
 }
 .atlas-pop[hidden] { display: none; }
 .atlas-pop i { font-style: normal; color: var(--fg-muted); }
@@ -802,6 +801,14 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
 .atlas-pop.is-docked a { display: inline-block; padding: 0.3rem 0; }
 .atlas-pop__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.9rem 0 0; }
 .atlas-pop__actions .btn { min-height: 44px; }
+/* Leaflet removes the outline of what it focuses with an inline style; the site's ring wins */
+.leaflet-container:focus-visible, .leaflet-control-zoom a:focus-visible { outline: 3px solid var(--signal) !important; outline-offset: 3px; }
+.leaflet-control-zoom a:focus-visible { position: relative; z-index: 1; outline-offset: 1px; }
+/* under the home map: the same routes as a list on the Atlas */
+.atlas__list-link { margin: 0.6rem 0 0; text-transform: uppercase; }
+/* a skip link inside the page: hidden until it has focus, then shown over the map's corner */
+.skip-link--local { position: absolute; z-index: 2; transform: none; opacity: 0; pointer-events: none; }
+.skip-link--local:focus { opacity: 1; pointer-events: auto; }
 @media (max-width: 800px) {
     .atlas__text, .atlas__map-wrap { grid-column: 1 / -1; }
     .atlas__map-wrap { margin-top: 2rem; }
@@ -1528,7 +1535,7 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
 .returned, .card__returned { color: var(--signal); }
 .card__returned { margin: 0.3rem 0 0; }
 .atlas-origin.is-active::after { background: var(--signal); box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal) 35%, transparent); }
-.atlas-origin:focus-visible, .atlas-holder:focus-visible { outline: 2px solid var(--signal); outline-offset: 0; border-radius: 50%; }
+.atlas-world__map { position: relative; }
 
 .atlas-museum__plan { grid-column: 1 / span 8; }
 /* the plan and the room list share two rows: the floor tabs with the floor heading, then the plan with its rooms */

@@ -44,7 +44,7 @@
         <header class="page-head grid">
             <p class="section-label"><b>03</b> Atlas</p>
             <h1 class="page-head__title">Then &amp; now</h1>
-            <p class="page-head__lead">Where each object was taken from, where it is held today, and where you find it in the virtual museum. Hover an object to follow its route; select it to open its page.</p>
+            <p class="page-head__lead">Where each object was taken from, where it is held today, and where you find it in the virtual museum. Hover an object on the map, or use the list beside it, to follow its route; select it to open its page.</p>
         </header>
 
         <!-- world -->
@@ -53,7 +53,8 @@
                 <p class="section-label"><b>§01</b> World</p>
                 <h2 class="section-title" id="world-title">Thirty routes</h2>
                 <div class="atlas-world__map">
-                    <div id="atlas-map" role="img" aria-label="World map with a line from each object's place of origin to the city where it is held today. The same information is in the list next to it."></div>
+                    <a class="skip-link skip-link--local" href="#atlas-list">Skip the map</a>
+                    <div id="atlas-map" role="region" aria-label="World map with a line from each object's place of origin to the city where it is held today. The same information is in the list next to it."></div>
                     <p class="atlas__legend mono">
                         <span><span class="legend-dot"></span>Place of origin</span>
                         <span><span class="legend-square"></span>Held today</span>
