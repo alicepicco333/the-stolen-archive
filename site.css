@@ -1601,6 +1601,9 @@ a:focus-visible .floor-marker__hit { stroke: var(--signal); stroke-width: 3; }
 .prose strong { font-weight: 500; color: var(--fg); }
 .prose code, .prose pre { font-family: var(--font-mono); font-size: 0.875rem; }
 .prose code { padding: 0.1em 0.35em; background: var(--bg-raised); border-radius: var(--radius); }
+/* long file names in the text wrap on narrow screens instead of running off the page
+   (not in tables, which scroll sideways on phones and keep their numbers whole) */
+.prose p code, .prose li code { overflow-wrap: anywhere; }
 .prose pre { padding: 1rem 1.25rem; margin: 0 0 1.5rem; background: var(--bg-raised); border-left: 3px solid var(--signal); overflow-x: auto; line-height: 1.6; }
 .prose pre code { padding: 0; background: none; }
 .prose table { width: 100%; border-collapse: collapse; margin: 0 0 1.5rem; font-size: 0.9375rem; }

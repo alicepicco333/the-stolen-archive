@@ -11,6 +11,16 @@
   const link = (o) => `Object-page.html?no=${o.no}`;
   const held = (o) => (o.to ? o.to.label : 'Various museums');
 
+  // A card's link is named from its title first, then the rest of the card in reading order
+  // and the seal last: in a screen reader's list of links each card starts with its object,
+  // not with the seal, which comes first in the source because it sits on the photo.
+  let partId = 0;
+  function nameCard(a) {
+    const parts = [a.querySelector('.card__title'), ...a.querySelectorAll(':scope > p'), a.querySelector('.seal')].filter(Boolean);
+    parts.forEach((el) => { if (!el.id) el.id = `card-part-${++partId}`; });
+    a.setAttribute('aria-labelledby', parts.map((el) => el.id).join(' '));
+  }
+
   grid.innerHTML = INVENTORY.map((o) => `
     <li class="card" data-region="${o.region}" data-reveal>
       <a href="${link(o)}">
@@ -23,6 +33,7 @@
         ${o.returned ? `<p class="card__returned mono">${o.returned}</p>` : ''}
       </a>
     </li>`).join('');
+  grid.querySelectorAll('.card > a').forEach(nameCard);
 
   // the status stamp under each title, and the museum's wording crossed out beside the field
   // it belongs to (quirks.js, perspectives.json, data/museum-wording.json)
@@ -40,6 +51,7 @@
         add(a.querySelector('.card__how'), words('how it left', 'card__wording--how'));
         add(a.querySelector('.card__returned'), words('status/return', 'card__wording--status'));
         a.querySelector('.card__visual')?.insertAdjacentHTML('beforeend', Quirks.stampHTML(o.no, statuses[o.no]));
+        nameCard(a);
       });
     });
   }

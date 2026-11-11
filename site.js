@@ -27,6 +27,13 @@
       const open = nav.classList.toggle('is-open');
       navToggle.setAttribute('aria-expanded', String(open));
     });
+    // Escape closes the open menu and puts focus back on the Menu button
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !nav.classList.contains('is-open')) return;
+      nav.classList.remove('is-open');
+      navToggle.setAttribute('aria-expanded', 'false');
+      navToggle.focus();
+    });
   }
 
   // Pause / Play for the moving routes on the world maps (home, atlas, object pages); the

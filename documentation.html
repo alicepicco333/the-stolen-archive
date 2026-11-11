@@ -79,9 +79,9 @@
                     <summary><span class="mono">01</span><h2>Overview</h2></summary>
                     <div class="doc-section__body prose">
 <p>The Stolen Archive (the Looted Items Collection) brings together thirty of the world's best-known artefacts that are linked by a history of colonialism, war and looting. It shows how they were made, what they meant to the cultures that made them, how they were taken, and where the question of their return stands today.</p>
-<p>The site works as a companion to a visit to a physical museum and as a complete virtual museum. The visitor decides how to move through the collection: which of three tours to follow, how long and how complex the texts should be, and in which language to read them.</p>
+<p>The site works as a companion to a visit to a physical museum and as a complete virtual museum. The visitor decides how to move through the collection: which of three tours to follow, how long and how complex the texts should be.</p>
 <table>
-<thead><tr><th scope="col"></th><th scope="col"></th></tr></thead>
+<thead><tr><th scope="col"><span class="visually-hidden">Item</span></th><th scope="col"><span class="visually-hidden">Details</span></th></tr></thead>
 <tbody>
 <tr><td>Objects</td><td>30, numbered 001–030</td></tr>
 <tr><td>Tours</td><td>3: Timeline, Colonial Conquests, Geo</td></tr>
@@ -154,22 +154,26 @@
 <li><strong>Stamps:</strong> rotated vermilion labels such as “Removed from Athens” or “Returned 2021”.</li>
 </ul>
 <h3>Motion</h3>
-<p>The title rises in on load, the object strip and sections fade in as they scroll into view, a band of object names scrolls across the home page (with a Pause button), and the removal arcs on the maps flow slowly. All motion stops when the visitor's system asks for reduced motion.</p>
+<p>The title rises in on load, the object strip and sections fade in as they scroll into view, a band of object names scrolls across the home page, the removal arcs on the world maps flow slowly and the 3D scans turn. Each of these has a Pause button. All motion stops when the visitor's system asks for reduced motion.</p>
                     </div>
                 </details>
                 <details class="doc-section" id="accessibility">
                     <summary><span class="mono">04</span><h2>Accessibility</h2></summary>
                     <div class="doc-section__body prose">
 <ul>
-<li>One <code>&lt;h1&gt;</code> per page and a heading outline that follows the content.</li>
-<li>A “Skip to content” link as the first focusable element.</li>
-<li>A visible 3px vermilion focus ring on every interactive element.</li>
-<li>Real buttons for every control: the menu button reports <code>aria-expanded</code>; the theme, tour, length and complexity buttons report <code>aria-pressed</code>; era tabs use <code>role="tab"</code> and move with the arrow keys.</li>
-<li>The moving list of objects can be paused, and every animation stops under <code>prefers-reduced-motion</code>.</li>
-<li>The maps have text equivalents: the Atlas lists every route and every room next to the maps, and each object page gives origin, current location and room as text in the museum label.</li>
+<li>One <code>&lt;h1&gt;</code> per page and a heading outline that follows the content. Every page is <code>lang="en"</code>: the site is in English only.</li>
+<li>A “Skip to content” link as the first focusable element. On the Atlas, a “Skip the map” link goes past the world map to the route list.</li>
+<li>A visible 3px vermilion focus ring on every interactive element, including the world maps and their zoom buttons (Leaflet removes the outline with an inline style; the site's ring overrides it).</li>
+<li>Real buttons for every control: the menu button reports <code>aria-expanded</code>, and Escape closes the menu; the theme, tour, length, complexity, region, view and floor buttons report <code>aria-pressed</code>. The era tabs and the “Go deeper” tabs follow the tab pattern: one Tab stop, the arrow keys, Home and End.</li>
+<li>The markers on the world maps are not in the Tab order and are hidden from assistive technology. The route list on the Atlas is the way in for keyboard and screen reader users, and the home page links to it under its map. The map itself can be focused: + and − zoom it, and the arrow keys move it.</li>
+<li>A map pop-up stays open while the pointer is on its marker or on the pop-up, and Escape closes it.</li>
+<li>Object page: Next and Previous keep focus, and a live region sends screen readers a short status: “Stop 3 of 30” and the object's name. The position is also written next to the progress bar. At the first and last object the arrow there stays focusable, does nothing, and a note says “Start of the tour” or “End of the tour”. Choosing an object in the numbered strip moves focus to its title.</li>
+<li>The photo viewer is a modal dialog: Tab stays inside it and the page behind is inert; Escape closes it and focus goes back to <em>Enlarge</em> or the photo. It zooms with its buttons or with + and − (0 resets), and the arrow keys move a zoomed photo.</li>
+<li>Pause buttons for everything that moves by itself: the moving list of objects, the routes on the world maps and the 3D rotation (the last two are remembered). Under <code>prefers-reduced-motion</code> nothing moves and these buttons are hidden.</li>
+<li>The maps and the graph have text equivalents: the Atlas lists every route and every room next to the maps, each object page gives origin, current location and room as text in the museum label, and the RDF graph has “All statements as text”.</li>
 <li>The map pages do not capture the mouse wheel, so scrolling the page never gets stuck inside a map.</li>
-<li>Colour contrast of at least 4.5:1 for text in both themes; Windows high-contrast mode is supported.</li>
-<li>The page language changes with the chosen translation (<code>&lt;html lang&gt;</code>).</li>
+<li>Colour contrast of at least 4.5:1 for text in both themes, and at least 3:1 for the lines and dots that carry meaning (progress bar, floor plan dots, returned routes).</li>
+<li>Forced colours (Windows contrast themes): pressed buttons, the selected tab, the current object in the strip and the progress bar use the system's highlight colours. This was checked with Chromium's forced colours emulation, not yet in a real Windows contrast theme.</li>
 </ul>
                     </div>
                 </details>
@@ -294,9 +298,9 @@
                     <div class="doc-section__body prose">
 <p>The object page shows one object at a time within a tour. From top to bottom:</p>
 <ol>
-<li><strong>Tour bar:</strong> the tour's name and position (“01 / 30”), a switch between the three tours, and previous / next buttons.</li>
+<li><strong>Tour bar:</strong> the tour's name and position (“Stop 2 of 30”) above a progress bar, a switch between the three tours, and previous / next buttons.</li>
 <li><strong>Title:</strong> the inventory number as a large outlined numeral, the object's name, and its date on a separate line.</li>
-<li><strong>3D view and gallery:</strong> when a real 3D scan exists, the object opens with it (see <a href="#three-d">3D view</a>); the first thumbnail, “3D”, returns to it. The other thumbnails show the object's photos (1–4 each), with author and licence under the photo; the arrows beside the counter (or the arrow keys) step through all of them. <em>Enlarge</em>, or a click on the photo, opens a full-screen viewer (<code>images-vis.js</code>) with its own previous and next, wheel zoom and drag; Escape closes it on the photo last shown.</li>
+<li><strong>3D view and gallery:</strong> when a real 3D scan exists, the object opens with it (see <a href="#three-d">3D view</a>); the first thumbnail, “3D”, returns to it. The other thumbnails show the object's photos (1–4 each), with author and licence under the photo; the arrows beside the counter (or the arrow keys) step through all of them. <em>Enlarge</em>, or a click on the photo, opens a full-screen viewer (<code>images-vis.js</code>) with its own previous and next, zoom buttons, wheel zoom and drag (with the keyboard: + and − zoom, 0 resets, the arrow keys move a zoomed photo); Escape closes it on the photo last shown.</li>
 <li><strong>Museum label:</strong> a column that stays in view, with the inventory number, where the object was taken from, where it is held, its room, the length and complexity controls and, when translations exist, a language menu.</li>
 <li><strong>Text:</strong> the tour's text for the chosen length and complexity.</li>
 <li><strong>Perspectives:</strong> see <a href="#perspectives">Perspectives</a>.</li>
@@ -306,7 +310,7 @@
 <li><strong>Strip:</strong> 01–30, one button per object in the tour.</li>
 </ol>
 <h3>How it works</h3>
-<p><code>object-page.js</code> reads the visitor's choices from <code>localStorage</code> (key <code>tourData</code>: tour name, length, complexity), fetches <code>tour-data.json</code> and shows the item at <code>currentIndex</code>. <code>displayItem()</code> fills in every part of the page; the length and complexity buttons save the new choice and call it again, and the tour buttons save the new tour and reload from its first object.</p>
+<p><code>object-page.js</code> reads the visitor's choices from <code>localStorage</code> (key <code>tourData</code>: tour name, length, complexity), fetches <code>tour-data.json</code> and shows the item at <code>currentIndex</code>. <code>displayItem()</code> fills in every part of the page; the length and complexity buttons save the new choice and call it again, and the tour buttons open the new tour from its first object, keeping the length and complexity. The address follows the object shown (<code>history.replaceState</code> with <code>no</code>, <code>tour</code>, <code>length</code> and <code>complexity</code>), so a reload or a shared link shows the same object.</p>
 <p>The page also accepts parameters in its address, read by <code>getQueryParams()</code>, so any object can be linked directly:</p>
 <table>
 <thead><tr><th scope="col">Parameter</th><th scope="col">Example</th><th scope="col">Effect</th></tr></thead>
@@ -323,7 +327,8 @@
 <tr><td><code>tourData</code></td><td>Tour name, length and complexity</td></tr>
 <tr><td><code>currentIndex</code></td><td>Position in the current tour</td></tr>
 <tr><td><code>theme</code></td><td><code>dark</code> or <code>light</code></td></tr>
-<tr><td><code>lang</code></td><td>Chosen translation</td></tr>
+<tr><td><code>routesPaused</code></td><td>The moving routes on the world maps are paused</td></tr>
+<tr><td><code>rotationPaused</code></td><td>The 3D rotation is paused</td></tr>
 <tr><td><code>collectionView</code></td><td>Grid or index on the Collection page</td></tr>
 </tbody>
 </table>
@@ -380,11 +385,11 @@
 <p>Both maps are drawn directly in the HTML, not loaded as images. One drawing serves every object; only the markers move. This replaced 31 separate SVG files (about 22 MB).</p>
 <h3>Museum floor plan</h3>
 <p>The walls, the room numbers and a pin are paths inside <code>&lt;svg class="museum-map"&gt;</code>. Each floor is a group, <code>&lt;g class="museum-floor" data-floor="1"&gt;</code> and <code>data-floor="2"</code>, drawn on the same outline so that the pins use one coordinate system. Each object has a floor and a pin position in <code>tour-data.json</code>:</p>
-<pre><code>"maps": { "museum-pin": { "x": 110, "y": 506 }, "museum-floor": 1, "caption-1": "Room 1 - Ancient Civilizations" }</code></pre>
-<p>The floor switch above the plan (<code>.floor-switch</code>, tabs with arrow-key support) is wired by <code>setupFloors()</code> in <code>inventory.js</code>, which shows one floor group and hides the other. <code>object-page.js</code> opens the plan on the object's floor and moves the pin with <code>transform="translate(x y)"</code>; the pin is hidden while the other floor is shown. The colours come from CSS (<code>.museum-map-walls</code>, <code>.museum-map-pin</code>), so the plan follows the theme.</p>
+<pre tabindex="0" role="region" aria-label="Code example: the museum map entry in tour-data.json"><code>"maps": { "museum-pin": { "x": 110, "y": 506 }, "museum-floor": 1, "caption-1": "Room 1 - Ancient Civilizations" }</code></pre>
+<p>The floor switch above the plan on the Atlas (<code>.floor-switch</code>, two buttons with <code>aria-pressed</code>) is wired by <code>setupFloors()</code> in <code>inventory.js</code>, which shows one floor group and hides the other. <code>object-page.js</code> opens the plan on the object's floor and moves the pin with <code>transform="translate(x y)"</code>; the pin is hidden while the other floor is shown. The colours come from CSS (<code>.museum-map-walls</code>, <code>.museum-map-pin</code>), so the plan follows the theme.</p>
 <h3>World map</h3>
 <p>The land is a single path generated from the country outlines of <em>world.geo.json</em> (Natural Earth): an equirectangular projection onto a 1000 × 394 box (longitude −180…180, latitude 84…−58), Antarctica left out, outlines simplified with the Ramer–Douglas–Peucker algorithm to about 64 KB. The same projection is in <code>inventory.js</code>:</p>
-<pre><code>x = (lng + 180) / 360 * 1000
+<pre tabindex="0" role="region" aria-label="Code example: the map projection"><code>x = (lng + 180) / 360 * 1000
 y = (84 - lat) / 142 * 394</code></pre>
 <p><code>renderGeoMap()</code> places a circle at the place of origin and a square at the holding city, draws a curved arc between them, and changes the SVG's <code>viewBox</code> to frame the journey, keeping markers and labels the same size on screen. Coordinates come from <code>inventory.js</code>: origins from the site's original map, destinations as city centres.</p>
                     </div>
@@ -410,7 +415,7 @@ y = (84 - lat) / 142 * 394</code></pre>
 </tbody>
 </table>
 <h3>The viewer</h3>
-<p><code>viewer3d.js</code> uses three.js (loaded from jsDelivr as an ES module, with the Draco decoder for the compressed scans). Every scan is shown in one matte material in the theme's ink colour, lit from the upper left with a thin vermilion rim light, and follows the dark and light themes; when a scan has its own texture, <em>Colour</em> shows it. Drag to rotate, scroll or pinch to zoom; with the keyboard, the arrow keys rotate and + and − zoom. <em>Reset view</em> returns to the start. The model turns slowly until the visitor touches it, and not at all when the system asks for reduced motion. Without WebGL the page says so and shows the photos.</p>
+<p><code>viewer3d.js</code> uses three.js (loaded from jsDelivr as an ES module, with the Draco decoder for the compressed scans). Every scan is shown in one matte material in the theme's ink colour, lit from the upper left with a thin vermilion rim light, and follows the dark and light themes; when a scan has its own texture, <em>Colour</em> shows it. Drag to rotate, scroll or pinch to zoom; with the keyboard, the arrow keys rotate and + and − zoom. <em>Reset view</em> returns to the start. The model turns slowly until the visitor touches it or presses <em>Pause</em>; a paused model stays still after <em>Reset view</em> and on later visits. It does not turn at all, and <em>Pause</em> is hidden, when the system asks for reduced motion. Without WebGL the page says so and shows the photos.</p>
                     </div>
                 </details>
                 <details class="doc-section" id="atlas">
@@ -418,7 +423,7 @@ y = (84 - lat) / 142 * 394</code></pre>
                     <div class="doc-section__body prose">
 <p>The Atlas replaces the former Map page and the map on the home page with one view of the whole collection.</p>
 <ul>
-<li><strong>World:</strong> a Leaflet map (<code>atlas-map.js</code>, also used on the home page) with a point for each place of origin, a square for each holding city and an arc for each removal; arcs of returned objects are dotted. Next to it, the list of objects: hovering or focusing an object highlights its route and dims the others; selecting it opens its page.</li>
+<li><strong>World:</strong> a Leaflet map (<code>atlas-map.js</code>, also used on the home page) with a point for each place of origin, a square for each holding city and an arc for each removal; arcs of returned objects are dotted. Next to it, the list of objects: hovering or focusing an object highlights its route and dims the others; selecting it opens its page. The markers answer the pointer only; the list is the way in with the keyboard or a screen reader.</li>
 <li><strong>Museum:</strong> the two floor plans with a numbered marker for every object and, next to them, the rooms with their objects, grouped by floor. Hovering an object in any list highlights it on the maps, switching to its floor when needed.</li>
 </ul>
 <p>The arc is a quadratic Bézier curve between origin and destination, bent to one side by 22% of the distance, drawn as a Leaflet polyline of 48 points.</p>
@@ -430,7 +435,7 @@ y = (84 - lat) / 142 * 394</code></pre>
 <p>Every object is described twice: with Dublin Core for a general description, and as an RDF graph based on CIDOC CRM for its history and movements.</p>
 <h3>Dublin Core table</h3>
 <p>Each object has an HTML table in <code>Items_JS_HTML/</code> with <code>dc:title</code>, <code>dc:creator</code>, <code>dc:subject</code>, <code>dc:type</code>, <code>dc:description</code>, <code>dcterms:created</code> and <code>dcterms:spatial</code>: authors, date and place of creation, subjects and title. The table's path is stored in <code>tour-data.json</code> (<code>metadata.Table</code>); <code>object-page.js</code> fetches it and inserts it into the page.</p>
-<pre><code>"metadata": {
+<pre tabindex="0" role="region" aria-label="Code example: the metadata entry in tour-data.json"><code>"metadata": {
   "Rdf-Graph_image": "rdf_files_graphs/5_Europe_The_Parthenon_Elgin_Marbles.png",
   "Rdf-file_link": "https://raw.githubusercontent.com/.../5_Europe_The_Parthenon_Elgin_Marbles.rdf",
   "Table": "Items_JS_HTML/5_Europe_ The_Parthenon_Elgin_Marbles.html"
