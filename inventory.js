@@ -106,30 +106,20 @@ const roomLabel = (r) => `Room ${r}, floor ${Number(r) <= 8 ? 1 : 2}`;
 
 // ---------- museum floors ----------
 // The floor plans (object page, atlas) hold one <g class="museum-floor" data-floor="n">
-// per floor and a .floor-switch whose data-for is the SVG's id. setupFloors() wires the
-// switch and returns show(floor); onChange(floor) runs when the visitor switches.
+// per floor and a .floor-switch whose data-for is the SVG's id: one button per floor, the
+// floor shown is pressed. setupFloors() wires the switch and returns show(floor);
+// onChange(floor) runs when the visitor switches.
 function setupFloors(svg, onChange) {
   if (!svg) return () => {};
-  const tabs = [...document.querySelectorAll(`.floor-switch[data-for="${svg.id}"] [data-floor]`)];
+  const buttons = [...document.querySelectorAll(`.floor-switch[data-for="${svg.id}"] [data-floor]`)];
   function show(floor) {
     floor = String(floor || 1);
     // SVG elements have no .hidden property, so the attribute is set directly
     svg.querySelectorAll('.museum-floor').forEach((g) => g.toggleAttribute('hidden', g.dataset.floor !== floor));
-    tabs.forEach((t) => {
-      const on = t.dataset.floor === floor;
-      t.setAttribute('aria-selected', String(on));
-      t.tabIndex = on ? 0 : -1;
-    });
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.floor === floor)));
     svg.dataset.floor = floor;
   }
-  tabs.forEach((t, i) => {
-    t.addEventListener('click', () => { show(t.dataset.floor); onChange?.(Number(t.dataset.floor)); });
-    t.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-      next.focus(); next.click();
-    });
-  });
+  buttons.forEach((b) => b.addEventListener('click', () => { show(b.dataset.floor); onChange?.(Number(b.dataset.floor)); }));
   return show;
 }
 

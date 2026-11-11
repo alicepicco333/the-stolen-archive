@@ -403,8 +403,9 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
     transform-origin: left;
     transition: transform 0.35s var(--ease);
 }
-.tab:hover, .tab[aria-selected="true"] { color: var(--fg); }
-.tab[aria-selected="true"]::after { transform: scaleX(1); }
+/* selected tab (eras, go deeper) or pressed floor button (atlas floor switch) */
+.tab:hover, .tab[aria-selected="true"], .tab[aria-pressed="true"] { color: var(--fg); }
+.tab[aria-selected="true"]::after, .tab[aria-pressed="true"]::after { transform: scaleX(1); }
 
 /* definition list used as a museum label */
 .label-list { margin: 0; }

@@ -307,7 +307,8 @@
 
   function draw() {
     root.innerHTML = '';
-    svg = d3.select(root).append('svg').attr('class', 'g2-svg').attr('role', 'img')
+    // a group, not an image: its buttons (values with statements of their own) stay reachable
+    svg = d3.select(root).append('svg').attr('class', 'g2-svg').attr('role', 'group')
       .attr('aria-label', 'Graph of the object\'s metadata. The same statements are listed as text below.');
     gLinks = svg.append('g').attr('class', 'g2-links');
     gNodes = svg.append('g').attr('class', 'g2-nodes');

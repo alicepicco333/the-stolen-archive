@@ -74,12 +74,13 @@
                 <p class="section-label"><b>§02</b> Museum</p>
                 <h2 class="section-title" id="museum-title">Two floors, twelve rooms</h2>
                 <div class="atlas-museum__plan">
-                <div class="floor-switch tabs" role="tablist" aria-label="Museum floors" data-for="floor-plan">
-                    <button type="button" class="tab" role="tab" data-floor="1" aria-selected="true">Floor 1<small>Rooms 1–8</small></button>
-                    <button type="button" class="tab" role="tab" data-floor="2" aria-selected="false" tabindex="-1">Floor 2<small>Rooms 9–13</small></button>
+                <!-- two buttons, the floor shown is pressed (setupFloors in inventory.js) -->
+                <div class="floor-switch tabs" role="group" aria-label="Museum floor" data-for="floor-plan">
+                    <button type="button" class="tab" data-floor="1" aria-pressed="true">Floor 1<small>Rooms 1–8</small></button>
+                    <button type="button" class="tab" data-floor="2" aria-pressed="false">Floor 2<small>Rooms 9–13</small></button>
                 </div>
                 <div class="floor-plan-wrap">
-                <svg id="floor-plan" class="museum-map" viewBox="62.5 115.5 723 478" role="img" aria-labelledby="floor-plan-title" xmlns="http://www.w3.org/2000/svg">
+                <svg id="floor-plan" class="museum-map" viewBox="62.5 115.5 723 478" role="group" aria-labelledby="floor-plan-title" xmlns="http://www.w3.org/2000/svg">
                     <title id="floor-plan-title">Museum floor plans with the thirty objects</title>
                     <!-- floor 1: rooms 1-8 (walls, room numbers, stairs) -->
                     <g class="museum-floor" data-floor="1">

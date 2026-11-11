@@ -162,8 +162,8 @@
             <div class="grid">
                 <p class="section-label"><b>§</b> Context</p>
                 <h2 class="section-title" id="deepdive-title">Go deeper</h2>
-                <div class="deepdive-tabs tabs" role="tablist"></div>
-                <div class="deepdive-panel" role="tabpanel"></div>
+                <div class="deepdive-tabs tabs" role="tablist" aria-labelledby="deepdive-title"></div>
+                <div class="deepdive-panel" id="deepdive-panel" role="tabpanel" tabindex="0"></div>
             </div>
         </section>
 
@@ -175,7 +175,7 @@
                 <div class="where__col">
                     <h3>In the museum</h3>
                     <p class="where__floor" id="museum-floor-label">Floor 1</p>
-                    <svg id="museum-map" class="museum-map" viewBox="62.5 115.5 723 478" role="img" aria-labelledby="museum-map-title" xmlns="http://www.w3.org/2000/svg">
+                    <svg id="museum-map" class="museum-map" viewBox="62.5 115.5 723 478" role="group" aria-labelledby="museum-map-title" xmlns="http://www.w3.org/2000/svg">
                         <title id="museum-map-title">Museum map</title>
                         <!-- floor 1: rooms 1-8 (walls, room numbers, stairs) -->
                         <g class="museum-floor" data-floor="1">

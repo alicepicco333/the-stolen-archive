@@ -74,7 +74,9 @@ const LLMContent = {
     image.alt = content.alt.alt;
   },
 
-  renderDeepdive(content) {
+  // WAI-ARIA tabs, like the eras on the home page: one Tab stop, the arrow keys move and
+  // select, Home and End jump to the ends. focusTab: the tab to focus after a redraw.
+  renderDeepdive(content, focusTab) {
     const section = document.getElementById('deepdive');
     if (!section) return;
     const tabs = {
@@ -90,22 +92,32 @@ const LLMContent = {
     section.querySelector('h2').textContent = ui.deeper;
 
     const tabBar = section.querySelector('.deepdive-tabs');
+    const panel = section.querySelector('.deepdive-panel');
+    const select = (key) => { this.activeTab = key; this.renderDeepdive(content, key); };
     tabBar.innerHTML = '';
-    for (const key of available) {
+    available.forEach((key, i) => {
       const button = document.createElement('button');
+      const selected = key === this.activeTab;
       button.className = 'tab';
       button.type = 'button';
+      button.id = `deepdive-tab-${key}`;
       button.setAttribute('role', 'tab');
+      button.setAttribute('aria-controls', panel.id);
+      button.setAttribute('aria-selected', String(selected));
+      button.tabIndex = selected ? 0 : -1;
       button.textContent = ui[key];
-      button.setAttribute('aria-selected', String(key === this.activeTab));
-      button.addEventListener('click', () => {
-        this.activeTab = key;
-        this.renderDeepdive(content);
+      button.addEventListener('click', () => select(key));
+      button.addEventListener('keydown', (e) => {
+        const keys = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: available.length - 1 };
+        if (!(e.key in keys)) return;
+        e.preventDefault();
+        select(available[(keys[e.key] + available.length) % available.length]);
       });
       tabBar.appendChild(button);
-    }
+    });
+    panel.setAttribute('aria-labelledby', `deepdive-tab-${this.activeTab}`);
+    if (focusTab) document.getElementById(`deepdive-tab-${focusTab}`)?.focus();
 
-    const panel = section.querySelector('.deepdive-panel');
     panel.innerHTML = '';
     const add = (tag, text, parent = panel) => {
       const el = document.createElement(tag);
