@@ -42,6 +42,8 @@
     --signal: #FF4A1C;
     --on-signal: #0C0C0F;
     --rule: rgba(183, 181, 228, 0.28);
+    /* lines that carry meaning (progress track, outlined dots): at least 3:1 on --bg and --bg-raised */
+    --rule-strong: color-mix(in srgb, var(--fg) 50%, transparent);
     --art-opacity: 0.85;
 
     --font-display: 'Karrik', 'Helvetica Neue', Arial, sans-serif;
@@ -73,9 +75,10 @@
     --bg-raised: #E4E4EE;
     --fg: #4A4A74;
     --fg-muted: #5E5C80;
-    --signal: #C9341A;
+    --signal: #B82F17; /* 4.81:1 on --bg-raised, 5.35:1 on --bg; white on it 6.07:1 */
     --on-signal: #FFFFFF;
     --rule: rgba(74, 74, 116, 0.3);
+    --rule-strong: color-mix(in srgb, var(--fg) 65%, transparent);
     --art-opacity: 0.7;
 }
 
@@ -1146,7 +1149,7 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
 /* the object's room, under the plan */
 .museum-map-labels path.is-current { fill: var(--signal); }
 /* the other objects on the floor: muted, except those sharing the object's room */
-#floor-markers .floor-dot { fill: none; stroke: color-mix(in srgb, var(--fg) 45%, transparent); stroke-width: 2; transition: fill 0.2s ease, stroke 0.2s ease; }
+#floor-markers .floor-dot { fill: none; stroke: var(--rule-strong); stroke-width: 2; transition: fill 0.2s ease, stroke 0.2s ease; }
 #floor-markers a.is-same-room .floor-dot { fill: var(--fg); stroke: var(--fg); }
 #floor-markers a:hover .floor-dot, #floor-markers a:focus-visible .floor-dot, #floor-markers a.is-active .floor-dot { fill: var(--signal); stroke: var(--signal); }
 .room-card { margin-top: 1.75rem; }
@@ -1538,6 +1541,8 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
 .atlas-list a.is-active .atlas-list__title { color: var(--signal); }
 .atlas-arc.is-dimmed { opacity: 0.18; }
 .atlas-arc.is-returned { stroke: var(--fg); stroke-dasharray: 2 6; opacity: 0.6; }
+/* light theme: 3.55:1 on the sea, 3.36:1 on land (0.6 gave 2.87:1) */
+:root[data-theme="light"] .atlas-arc.is-returned { opacity: 0.7; }
 .returned, .card__returned { color: var(--signal); }
 .card__returned { margin: 0.3rem 0 0; }
 .atlas-origin.is-active::after { background: var(--signal); box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal) 35%, transparent); }
@@ -1716,6 +1721,17 @@ a:focus-visible .floor-marker__hit { stroke: var(--signal); stroke-width: 3; }
     .engraving { background: CanvasText; }
     .duotone::after { display: none; }
     .outline-num, .marquee__item:nth-child(even), .site-footer__word span { color: CanvasText; -webkit-text-stroke: 0; }
+    /* pressed and current states are background colours, which the system replaces: they keep
+       the system's selection colours instead (checked with Chromium's emulation only) */
+    .segmented button[aria-pressed="true"], .btn--small[aria-pressed="true"], .object-strip button[aria-current="true"] {
+        forced-color-adjust: none; background: Highlight; color: HighlightText;
+    }
+    .object-gallery__thumbs button[aria-pressed="true"] { forced-color-adjust: none; border: 2px solid Highlight; }
+    /* the underline of the selected tab or floor */
+    .tab::after { forced-color-adjust: none; background: Highlight; }
+    /* the tour progress bar: see the end of the file */
+    /* an arrow that does nothing at the first or last object */
+    .icon-btn[aria-disabled="true"] { forced-color-adjust: none; opacity: 1; color: GrayText; border-color: GrayText; background: Canvas; }
 }
 .object-label .stamp { align-self: flex-start; }
 
@@ -1862,6 +1878,13 @@ a:focus-visible .floor-marker__hit { stroke: var(--signal); stroke-width: 3; }
 /* the tour position: "Stop 2 of 30" under the tour name, and a thin bar under both (object-page.js sets --progress) */
 .object-bar__progress { display: grid; gap: 0.55rem; align-self: center; }
 .object-bar__progress .mono { margin: 0; }
-.tour-progress { position: relative; height: 3px; max-width: 16rem; background: var(--rule); overflow: hidden; }
-.tour-progress__fill { position: absolute; inset: 0; background: var(--signal); transform-origin: left; transform: scaleX(var(--progress, 0)); transition: transform 0.4s var(--ease); }
+/* the track is at least 3:1 on the background; the fill ends in a 2px gap of the background,
+   so its end stands out from the track in both themes (fill on background: 5.81:1 dark, 5.35:1 light) */
+.tour-progress { position: relative; height: 3px; max-width: 16rem; background: var(--rule-strong); overflow: hidden; }
+.tour-progress__fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--progress, 0) * 100%); background: var(--signal); box-shadow: 2px 0 0 var(--bg); transition: width 0.4s var(--ease); }
 @media (prefers-reduced-motion: reduce) { .tour-progress__fill { transition: none; } }
+/* forced colours: an outlined track with a Highlight fill */
+@media (forced-colors: active) {
+    .tour-progress { forced-color-adjust: none; height: 8px; background: Canvas; border: 1px solid CanvasText; }
+    .tour-progress__fill { background: Highlight; box-shadow: none; }
+}
