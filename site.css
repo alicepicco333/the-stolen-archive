@@ -1355,13 +1355,14 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
     position: absolute; top: 0; left: 0; right: 0; z-index: 2;
     display: flex; align-items: center; justify-content: space-between;
     padding: 1rem clamp(1rem, 3vw, 2rem);
+    background: rgba(8, 8, 11, 0.9); /* a zoomed photo passes under it: the count and Close stay readable */
 }
 .lightbox__count { font-size: 0.8rem; letter-spacing: 0.06em; color: #9A9AA8; }
 .lightbox__close, .lightbox__reset { color: var(--fg); border-color: rgba(236, 236, 242, 0.5); }
 .lightbox__stage { position: absolute; inset: 0; }
 #expandedImg {
     position: absolute; top: 50%; left: 50%;
-    max-width: calc(100vw - 9rem); max-height: calc(100vh - 8rem);
+    max-width: calc(100vw - 9rem); max-height: calc(100vh - 10rem); /* clear of the bar and the zoom buttons */
     transform: translate(-50%, -50%);
     cursor: zoom-in; touch-action: none; user-select: none;
 }
@@ -1372,13 +1373,13 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
 .lightbox__step[hidden] { display: none; }
 .lightbox__step--prev { left: clamp(0.5rem, 2vw, 1.5rem); }
 .lightbox__step--next { right: clamp(0.5rem, 2vw, 1.5rem); }
-/* zoom out, zoom in and reset, centred at the bottom; on phones above the photo arrows */
-.lightbox__zoom { position: absolute; left: 50%; bottom: 1.25rem; z-index: 2; translate: -50% 0; display: flex; align-items: center; gap: 0.5rem; }
+/* zoom out, zoom in and reset, centred at the bottom; on phones between the photo arrows */
+.lightbox__zoom { position: absolute; left: 50%; bottom: 1.25rem; z-index: 2; translate: -50% 0; display: flex; align-items: center; gap: 0.5rem; width: max-content; }
 .lightbox__close, .lightbox__reset { background: rgba(11, 11, 14, 0.6); white-space: nowrap; }
 @media (max-width: 600px) {
     #expandedImg { max-width: 100vw; max-height: calc(100vh - 10rem); }
     .lightbox__step { top: auto; bottom: 1.25rem; translate: none; }
-    .lightbox__zoom { bottom: 5.25rem; }
+    .lightbox__zoom { bottom: calc(1.25rem + 2px); } /* same row as the photo arrows, under the photo */
     .lightbox__zoom .icon-btn { width: 44px; height: 44px; }
 }
 
@@ -1543,6 +1544,8 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
 .atlas-list__route { grid-column: 2; font-size: 0.75rem !important; }
 .atlas-list a.is-active, .atlas-list a:hover { background: var(--bg-raised); padding-left: 0.5rem; color: var(--fg); }
 .atlas-list a.is-active .atlas-list__title { color: var(--signal); }
+/* the list scrolls, so it would cut a ring drawn outside the row: draw it inside */
+.atlas-list a:focus-visible { outline-offset: -3px; }
 .atlas-arc.is-dimmed { opacity: 0.18; }
 .atlas-arc.is-returned { stroke: var(--fg); stroke-dasharray: 2 6; opacity: 0.6; }
 /* light theme: 3.55:1 on the sea, 3.36:1 on land (0.6 gave 2.87:1) */
@@ -1739,6 +1742,17 @@ a:focus-visible .floor-marker__hit { stroke: var(--signal); stroke-width: 3; }
     /* the tour progress bar: see the end of the file */
     /* an arrow that does nothing at the first or last object */
     .icon-btn[aria-disabled="true"] { forced-color-adjust: none; opacity: 1; color: GrayText; border-color: GrayText; background: Canvas; }
+    /* menu: a transparent underline turns solid in these themes, so only the current page keeps one */
+    .site-nav__links a:not([aria-current="page"]) { border-bottom-style: none; padding-bottom: calc(0.4rem + 2px); }
+    .site-nav__links a[aria-current="page"] { border-bottom-color: Highlight; }
+    /* floor plans: SVG fills and strokes keep their theme colours, so they get system colours */
+    .museum-map-walls { stroke: CanvasText; }
+    .museum-map-labels { fill: CanvasText; }
+    .museum-map-labels path.is-current { fill: Highlight; }
+    .museum-map-stairs { stroke: GrayText; }
+    .museum-map-route path, .museum-map-route marker path { stroke: Highlight; opacity: 1; }
+    .museum-map-route__label { fill: Highlight; }
+    #floor-markers .floor-dot { stroke: CanvasText; }
 }
 .object-label .stamp { align-self: flex-start; }
 

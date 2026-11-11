@@ -214,6 +214,8 @@ function init() {
   rotateButton?.addEventListener('click', () => {
     paused = controls.autoRotate;
     controls.autoRotate = turns();
+    // stop at once: one update without damping drops the turn still easing out
+    if (paused) { controls.enableDamping = false; controls.update(); controls.enableDamping = true; }
     try { if (paused) localStorage.setItem('rotationPaused', 'true'); else localStorage.removeItem('rotationPaused'); } catch { /* no storage */ }
     showRotation();
   });
