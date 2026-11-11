@@ -26,18 +26,24 @@ function createAtlasMap(el, { onSelect, bounds = [[-45, -160], [66, 178]] } = {}
   // the whole map fits at the start: that is the furthest out it goes, and it only
   // needs dragging once zoomed in; back at the starting zoom it snaps to the full view
   let baseZoom = 0;
+  // fitBounds fires zoomend itself; without this guard the handler below answered its own
+  // event, and with fractional zoom the loop could run until the call stack overflowed
+  let fitting = false;
   function fit() {
+    fitting = true;
     map.setMinZoom(0);
     map.fitBounds(bounds, { animate: false });
     baseZoom = map.getZoom();
     map.setMinZoom(baseZoom);
+    fitting = false;
   }
   fit();
   // the markers, arcs and pop-up panes repeat the route list: hidden from assistive technology
   map.getPanes().mapPane.setAttribute('aria-hidden', 'true');
   map.on('zoomend', () => {
+    if (fitting) return;
     if (map.getZoom() > baseZoom + 0.01) map.dragging.enable();
-    else { map.dragging.disable(); map.fitBounds(bounds, { animate: false }); }
+    else { map.dragging.disable(); fit(); }
   });
   map.on('resize', () => { if (!map.dragging.enabled()) fit(); });
   // the map fills its column (it ends level with the text beside it), so its size can change
