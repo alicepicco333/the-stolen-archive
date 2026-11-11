@@ -84,6 +84,7 @@
                             <p class="viewer3d__note mono" id="viewer3d-note"><span>3D scan</span></p>
                             <div class="viewer3d__actions">
                                 <button type="button" class="btn btn--small" data-3d="colour" aria-pressed="false" hidden>Colour</button>
+                                <button type="button" class="btn btn--small" data-3d="rotate" aria-label="Pause the rotation" hidden>Pause</button>
                                 <button type="button" class="btn btn--small" data-3d="reset">Reset view</button>
                             </div>
                         </div>
@@ -241,6 +242,7 @@
                 <div class="where__col">
                     <h3>In the world</h3>
                     <p class="where__legend mono" aria-hidden="true"><span><i class="where__key where__key--from"></i>Taken from</span><span><i class="where__key where__key--to"></i>Held today</span></p>
+                    <div class="geo-map-wrap">
                     <svg id="geo-map" class="geo-map" viewBox="0 0 1000 394" role="img" aria-labelledby="geo-map-title" xmlns="http://www.w3.org/2000/svg">
                         <title id="geo-map-title">World map</title>
                         <!-- land: countries from Natural Earth (world.geo.json), equirectangular, see inventory.js WORLD -->
@@ -252,6 +254,8 @@
                         <text class="geo-map-label geo-map-label--from" dy="24" visibility="hidden"></text>
                         <text class="geo-map-label geo-map-label--to" dy="-16" visibility="hidden"></text>
                     </svg>
+                    <button class="map-motion" type="button" data-route-motion aria-label="Pause the moving routes">Pause</button>
+                    </div>
                     <div class="where__notes">
                         <p id="text-geo-map" class="mono"></p>
                         <ul id="geo-details" class="mono" hidden></ul>

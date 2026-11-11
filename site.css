@@ -360,10 +360,9 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
 }
 .marquee__item:nth-child(even) { color: transparent; -webkit-text-stroke: 1px var(--fg); }
 .marquee__item .mono { color: var(--signal); -webkit-text-stroke: 0; margin-right: 0.8rem; vertical-align: middle; }
-.marquee__toggle {
-    position: absolute;
-    right: 0.75rem;
-    z-index: 1;
+.marquee__toggle { position: absolute; right: 0.75rem; z-index: 1; }
+/* Pause / Play: the moving list here, the moving routes on the world maps (.map-motion) */
+.marquee__toggle, .map-motion {
     padding: 0.35rem 0.6rem;
     border: 1px solid var(--rule);
     background: var(--bg);
@@ -757,6 +756,10 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
 .atlas-arc { stroke: var(--signal); stroke-dasharray: 5 7; animation: arc-flow 40s linear infinite; }
 .atlas-arc.is-active { stroke-width: 3; stroke-dasharray: none; }
 @keyframes arc-flow { to { stroke-dashoffset: -600; } }
+/* the routes' Pause / Play sits in the map's top right corner (site.js, saved for every page) */
+.map-motion { position: absolute; top: 10px; right: 10px; z-index: 2; }
+.geo-map-wrap { position: relative; }
+.routes-paused .atlas-arc, .routes-paused .geo-map-arc { animation-play-state: paused; }
 .leaflet-container { font-family: var(--font-text); }
 .leaflet-bar { border: 1px solid var(--rule) !important; border-radius: var(--radius) !important; box-shadow: none !important; }
 .leaflet-bar a, .leaflet-bar a:hover {
@@ -1711,7 +1714,7 @@ a:focus-visible .floor-marker__hit { stroke: var(--signal); stroke-width: 3; }
         scroll-behavior: auto !important;
     }
     .marquee__track { animation: none !important; flex-wrap: wrap; white-space: normal; }
-    .marquee__toggle { display: none; }
+    .marquee__toggle, .map-motion { display: none; }
     .js [data-reveal] { opacity: 1; transform: none; }
     .js .hero__title .line > span { transform: none; }
     .js .hero__strip li { opacity: 1; transform: none; }

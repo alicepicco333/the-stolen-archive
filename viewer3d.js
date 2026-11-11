@@ -6,7 +6,9 @@
 // Look: one matte material in the theme's ink colour (lavender on dark, ink on light),
 // lit from the upper left with a thin vermilion rim light. "Colour" shows the scan's own
 // texture when it has one. Drag to rotate, scroll or pinch to zoom, "Reset view" returns to
-// the start. Auto-rotation is off when the visitor prefers reduced motion.
+// the start. The model turns by itself until the visitor takes over; "Pause" stops that
+// turning (kept for later visits, and "Reset view" does not start it again). Auto-rotation
+// is off, and the Pause button hidden, when the visitor prefers reduced motion.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -49,9 +51,21 @@ function init() {
   controls.maxDistance = 5;
   controls.enablePan = false;
   controls.autoRotateSpeed = 0.9;
-  controls.autoRotate = !reduceMotion.matches;
+  // paused with the Pause button: saved, so the next object and the next visit stay still
+  let paused = false;
+  try { paused = localStorage.getItem('rotationPaused') === 'true'; } catch { /* no storage */ }
+  const turns = () => !reduceMotion.matches && !paused;
+  controls.autoRotate = turns();
+  const rotateButton = root.querySelector('[data-3d="rotate"]');
+  function showRotation() {
+    if (!rotateButton) return;
+    rotateButton.hidden = reduceMotion.matches;
+    rotateButton.textContent = controls.autoRotate ? 'Pause' : 'Play';
+    rotateButton.setAttribute('aria-label', controls.autoRotate ? 'Pause the rotation' : 'Play the rotation');
+  }
+  showRotation();
   // stop turning as soon as the visitor takes over
-  controls.addEventListener('start', () => { controls.autoRotate = false; });
+  controls.addEventListener('start', () => { controls.autoRotate = false; showRotation(); });
 
   const hemi = new THREE.HemisphereLight(0xffffff, 0x222233, 1.1);
   const key = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -158,8 +172,9 @@ function init() {
   function reset() {
     camera.position.copy(START);
     controls.target.set(0, 0, 0);
-    controls.autoRotate = !reduceMotion.matches;
+    controls.autoRotate = turns(); // still when the visitor paused it
     controls.update();
+    showRotation();
   }
 
   async function show(entry) {
@@ -196,7 +211,13 @@ function init() {
 
   root.querySelector('[data-3d="reset"]')?.addEventListener('click', reset);
   root.querySelector('[data-3d="colour"]')?.addEventListener('click', () => { coloured = !coloured; applyColour(); });
-  reduceMotion.addEventListener?.('change', () => { controls.autoRotate = !reduceMotion.matches && controls.autoRotate; });
+  rotateButton?.addEventListener('click', () => {
+    paused = controls.autoRotate;
+    controls.autoRotate = turns();
+    try { if (paused) localStorage.setItem('rotationPaused', 'true'); else localStorage.removeItem('rotationPaused'); } catch { /* no storage */ }
+    showRotation();
+  });
+  reduceMotion.addEventListener?.('change', () => { controls.autoRotate = !reduceMotion.matches && controls.autoRotate; showRotation(); });
 
   // keyboard: arrows rotate, + / - zoom, when the viewer has focus
   canvasBox.addEventListener('keydown', (e) => {
@@ -212,6 +233,7 @@ function init() {
     else return;
     e.preventDefault();
     controls.autoRotate = false;
+    showRotation();
     camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
   });
 

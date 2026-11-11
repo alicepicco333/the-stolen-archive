@@ -1,5 +1,6 @@
 // Shared behaviour for pages using site.css: theme toggle, mobile menu,
-// header that hides while scrolling down, "start tour" links, scroll reveals.
+// pause for the moving map routes, header that hides while scrolling down,
+// "start tour" links, scroll reveals.
 
 (function () {
   const root = document.documentElement;
@@ -27,6 +28,23 @@
       navToggle.setAttribute('aria-expanded', String(open));
     });
   }
+
+  // Pause / Play for the moving routes on the world maps (home, atlas, object pages); the
+  // choice is kept for every page (theme.js applies it before the page paints)
+  const routeButtons = document.querySelectorAll('[data-route-motion]');
+  function showRouteMotion() {
+    const paused = root.classList.contains('routes-paused');
+    routeButtons.forEach((b) => {
+      b.textContent = paused ? 'Play' : 'Pause';
+      b.setAttribute('aria-label', paused ? 'Play the moving routes' : 'Pause the moving routes');
+    });
+  }
+  routeButtons.forEach((b) => b.addEventListener('click', () => {
+    const paused = root.classList.toggle('routes-paused');
+    try { if (paused) localStorage.setItem('routesPaused', 'true'); else localStorage.removeItem('routesPaused'); } catch (e) {}
+    showRouteMotion();
+  }));
+  showRouteMotion();
 
   // Hide the header while scrolling down, show it again when scrolling up
   const header = document.querySelector('.site-header');
