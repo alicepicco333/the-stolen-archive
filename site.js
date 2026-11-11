@@ -39,15 +39,18 @@
   }, { passive: true });
   header.addEventListener('focusin', () => header.classList.remove('is-hidden'));
 
-  // Any link with data-start-tour starts that tour from its first object
+  // Any link with data-start-tour starts that tour from its first object, with the length and
+  // complexity the visitor chose before (short and fun when nothing is saved yet)
   document.querySelectorAll('[data-start-tour]').forEach((link) => {
     link.addEventListener('click', (e) => {
       e.preventDefault();
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem('tourData')) || {}; } catch (err) {}
       localStorage.removeItem('currentIndex');
       localStorage.setItem('tourData', JSON.stringify({
         tourName: link.dataset.startTour || 'Timeline Tour',
-        length: 'short',
-        complexity: 'fun',
+        length: saved.length || 'short',
+        complexity: saved.complexity || 'fun',
       }));
       window.location.href = 'Object-page.html';
     });

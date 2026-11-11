@@ -878,8 +878,12 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
 }
 .object-bar__progress { grid-column: 1 / span 3; color: var(--fg-muted); text-transform: uppercase; }
 .object-bar__progress strong { color: var(--fg); font-weight: 400; }
+#tour-position { display: block; } /* "Stop 2 of 30", on its own line under the tour name */
 .object-bar__tours { grid-column: 4 / span 6; justify-self: center; }
-.object-bar__nav { grid-column: 10 / span 3; justify-self: end; display: flex; gap: 0.5rem; }
+.object-bar__nav { grid-column: 10 / span 3; justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.5rem; }
+/* "End of the tour" / "Start of the tour" beside the arrow that does nothing there */
+.object-bar__edge { margin: 0 0.5rem 0 0; color: var(--fg-muted); text-transform: uppercase; white-space: nowrap; }
+.object-bar__edge[hidden] { display: none; }
 .icon-btn {
     width: 48px; height: 48px;
     display: grid;
@@ -891,8 +895,8 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
     cursor: pointer;
     transition: background-color 0.2s ease, color 0.2s ease;
 }
-.icon-btn:hover:not(:disabled) { background: var(--fg); color: var(--bg); }
-.icon-btn:disabled { opacity: 0.35; cursor: default; }
+.icon-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--fg); color: var(--bg); }
+.icon-btn:disabled, .icon-btn[aria-disabled="true"] { opacity: 0.35; cursor: default; }
 @media (max-width: 800px) {
     .object-bar__progress { grid-column: 1 / span 2; }
     .object-bar__nav { grid-column: 3 / span 2; }
@@ -906,6 +910,8 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
     margin: 0 0 0.75rem;
     font-size: clamp(3rem, 5.5vw, 5.5rem);
 }
+/* the title takes focus after an object is chosen in the strip (object-page.js); it is not a control */
+#item-title:focus { outline: none; }
 .object-head h1 {
     font-size: clamp(2rem, 0.9rem + 2.6vw, 3.75rem);
     line-height: 0.9;
@@ -1853,7 +1859,7 @@ a:focus-visible .floor-marker__hit { stroke: var(--signal); stroke-width: 3; }
 .card__visual .seal { --seal-size: 104px; position: absolute; right: -6px; bottom: -42px; z-index: 2; }
 .card__meta { min-height: 3.3rem; padding-right: 108px; }
 
-/* the tour position: a thin bar under the tour name, no number (object-page.js sets --progress) */
+/* the tour position: "Stop 2 of 30" under the tour name, and a thin bar under both (object-page.js sets --progress) */
 .object-bar__progress { display: grid; gap: 0.55rem; align-self: center; }
 .object-bar__progress .mono { margin: 0; }
 .tour-progress { position: relative; height: 3px; max-width: 16rem; background: var(--rule); overflow: hidden; }

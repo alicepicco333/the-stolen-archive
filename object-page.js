@@ -147,6 +147,7 @@ async function loadTourContent() {
             document.title = `${itemData.title} · The Stolen Archive`;
 
             renderLabel(itemData, index, items.length, tourName, length, complexity);
+            syncAddress(objectNo(itemData), tourName, length, complexity);
 
             const entry = inventoryEntry(objectNo(itemData));
             renderGallery(itemData, entry);
@@ -218,20 +219,17 @@ async function loadTourContent() {
         await Promise.all([window.LLMContent?.load(), window.Perspectives?.load()]);
         displayItem(currentIndex, length, complexity);
 
-        document.getElementById('prev').addEventListener('click', () => {
-            if (currentIndex > 0) {
-                currentIndex--;
+        // Previous / next: focus stays on the arrow (keyboard users press it again and again);
+        // screen readers hear "Stop 3 of 30: Tipu's Tiger". At either end the arrow does nothing.
+        [['prev', -1, 'Start of the tour'], ['next', 1, 'End of the tour']].forEach(([id, direction, edge]) => {
+            const button = document.getElementById(id);
+            button.addEventListener('click', () => {
+                if (button.getAttribute('aria-disabled') === 'true') { announce(edge); return; }
+                currentIndex += direction;
                 localStorage.setItem('currentIndex', currentIndex);
                 displayItem(currentIndex);
-            }
-        });
-
-        document.getElementById('next').addEventListener('click', () => {
-            if (currentIndex < items.length - 1) {
-                currentIndex++;
-                localStorage.setItem('currentIndex', currentIndex);
-                displayItem(currentIndex);
-            }
+                announce(`Stop ${currentIndex + 1} of ${items.length}: ${document.getElementById('item-title').textContent}`);
+            });
         });
 
         document.querySelectorAll('[data-length]').forEach((button) => {
@@ -249,7 +247,7 @@ async function loadTourContent() {
         });
 
         document.querySelectorAll('[data-tour]').forEach((button) => {
-            button.addEventListener('click', () => changeTour(button.dataset.tour, 'short', 'fun'));
+            button.addEventListener('click', () => changeTour(button.dataset.tour));
         });
 
         // numbered strip: one button per object in the tour
@@ -265,7 +263,10 @@ async function loadTourContent() {
                     currentIndex = i;
                     localStorage.setItem('currentIndex', currentIndex);
                     displayItem(currentIndex);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    // the page goes back to the top, and focus with it: to the object's name
+                    document.getElementById('item-title').focus({ preventScroll: true });
+                    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
                 });
                 li.appendChild(button);
                 strip.appendChild(li);
@@ -280,14 +281,32 @@ async function loadTourContent() {
     }
 }
 
-function changeTour(tourName, length, complexity) {
-  localStorage.setItem('tourData', JSON.stringify({
-      tourName: tourName,
-      length: length,
-      complexity: complexity
-  }));
+// Another tour starts from its first object and keeps the reading level. The page is opened
+// with the new tour in its address: a reload would put back a tour already named there
+// (links from the Tours page and "Read it in this tour").
+function changeTour(tourName) {
+  const saved = JSON.parse(localStorage.getItem('tourData')) || {};
+  const length = saved.length || 'short';
+  const complexity = saved.complexity || 'fun';
+  localStorage.setItem('tourData', JSON.stringify({ tourName, length, complexity }));
   localStorage.removeItem('currentIndex');
-  location.reload();
+  location.href = `Object-page.html?tour=${encodeURIComponent(tourName)}&length=${encodeURIComponent(length)}&complexity=${encodeURIComponent(complexity)}`;
+}
+
+// The address names the object shown, its tour and the reading level, so a reload, Back or a
+// shared link shows the same object (window.onload reads them back)
+function syncAddress(no, tourName, length, complexity) {
+  const query = `${no ? `no=${no}&` : ''}tour=${encodeURIComponent(tourName)}&length=${encodeURIComponent(length)}&complexity=${encodeURIComponent(complexity)}`;
+  history.replaceState(history.state, '', `${location.pathname}?${query}${location.hash}`);
+}
+
+// A short message for screen readers (the visually hidden #tour-status). Emptied first, so the
+// same message is read again when it repeats.
+function announce(text) {
+  const status = document.getElementById('tour-status');
+  if (!status) return;
+  status.textContent = '';
+  setTimeout(() => { status.textContent = text; }, 50);
 }
 
 // Saves a new length and/or complexity choice and returns the full selection
@@ -493,7 +512,8 @@ function renderLabel(itemData, index, total, tourName, length, complexity) {
     });
   }
   set('tour-name', tourName.replace(/ Tour$/, ' tour'));
-  // the tour position is a bar, not a number (screen readers get the stop in words)
+  // the tour position in words beside the tour name, and as a bar under it
+  set('tour-position', `Stop ${index + 1} of ${total}`);
   const bar = document.getElementById('tour-progress');
   if (bar) {
     bar.setAttribute('aria-valuemax', String(total));
@@ -502,8 +522,20 @@ function renderLabel(itemData, index, total, tourName, length, complexity) {
     bar.style.setProperty('--progress', String(total > 1 ? (index + 1) / total : 1));
   }
 
-  document.getElementById('prev').disabled = index === 0;
-  document.getElementById('next').disabled = index === total - 1;
+  // at the first or last object the arrow there does nothing, but keeps focus (a disabled
+  // button would drop it), and a note beside the arrows says why
+  const atStart = index === 0;
+  const atEnd = index === total - 1;
+  [['prev', atStart], ['next', atEnd]].forEach(([id, off]) => {
+    const button = document.getElementById(id);
+    if (off) { button.setAttribute('aria-disabled', 'true'); button.setAttribute('aria-describedby', 'tour-edge'); }
+    else { button.removeAttribute('aria-disabled'); button.removeAttribute('aria-describedby'); }
+  });
+  const edge = document.getElementById('tour-edge');
+  if (edge) {
+    edge.textContent = atEnd ? 'End of the tour' : atStart ? 'Start of the tour' : '';
+    edge.hidden = !(atStart || atEnd);
+  }
 
   const press = (selector, attr, value) => document.querySelectorAll(selector).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === value)));
   press('[data-tour]', 'tour', tourName);
