@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Stolen Archive</title>
+    <meta name="description" content="A virtual exhibition of thirty cultural objects removed from their places of origin during colonial history.">
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/svg+xml" href="../../images/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../images/favicon-32.png">
+    <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png">
+    <script src="../../theme.js"></script>
+    <link rel="stylesheet" href="../../site.css">
+    <link rel="stylesheet" href="c.css">
+</head>
+<body class="c-time">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <!-- HEADER: same on every page -->
+    <header class="site-header">
+        <div class="site-header__inner grid">
+            <a class="wordmark" href="../../index.html" aria-label="The Stolen Archive, home"><img class="wordmark__icon" src="../../images/favicon.svg" alt="" width="32" height="32"></a>
+            <nav class="site-nav" aria-label="Main">
+                <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
+                <ul class="site-nav__links" id="nav-links">
+                    <li><a href="../../collection.html"><span class="mono">01</span>Collection</a></li>
+                    <li><a href="../../tours.html"><span class="mono">02</span>Tours</a></li>
+                    <li><a href="../../atlas.html"><span class="mono">03</span>Atlas</a></li>
+                    <li><a href="../../about.html"><span class="mono">04</span>About</a></li>
+                </ul>
+            </nav>
+            <div class="site-header__actions">
+                <button class="theme-toggle" type="button" aria-pressed="false">
+                    <span class="visually-hidden">Light mode</span>
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
+                </button>
+                <a class="btn btn--signal" href="../../Object-page.html" data-start-tour="Timeline Tour">Start tour <span class="arrow" aria-hidden="true">→</span></a>
+            </div>
+        </div>
+    </header>
+
+    <main id="main">
+
+        <!-- FIRST SCREEN: one line per object, from the year it was taken to the year it went
+             back, or to today. The chart is the table below (c.js fills it from inventory.js,
+             perspectives.json and timeline.js); its drawn lines are aria-hidden. -->
+        <section class="tc" aria-labelledby="tc-title">
+            <div class="tc__intro">
+                <h1 class="tc__h1" id="tc-title">The Stolen Archive</h1>
+                <p class="tc__lead">A virtual exhibition of thirty cultural objects removed from their places of origin during colonial history.</p>
+            </div>
+
+            <!-- the five eras of timeline.js, on the same axis as the lines -->
+            <div class="tc__eras" id="tc-eras" role="group" aria-label="Eras"></div>
+
+            <!-- one slot: the key, or the object under the pointer or focus, or the chosen era -->
+            <div class="tc__slot" id="tc-slot">
+                <div class="slot-key" id="slot-key">
+                    <p class="slot-key__lead">One line per object, from the year it was taken to the year it went back, or to today.</p>
+                    <ul class="slot-key__list">
+                        <li><span class="kmark" aria-hidden="true"><i class="k-dot"></i><i class="k-line"></i></span>taken</li>
+                        <li><span class="kmark" aria-hidden="true"><i class="k-dot"></i><i class="k-span"></i><i class="k-line"></i></span>taken over several years</li>
+                        <li><span class="kmark" aria-hidden="true"><i class="k-dash"></i><i class="k-line"></i></span>year not known exactly</li>
+                        <li><span class="kmark" aria-hidden="true"><i class="k-line"></i><i class="k-end"></i></span>went back</li>
+                        <li><span class="kmark kmark--open" aria-hidden="true"><i class="k-line"></i></span>still away today</li>
+                    </ul>
+                    <p class="slot-key__hint">Point at a row to see the object.</p>
+                </div>
+                <div class="slot-object" id="slot-object" hidden></div>
+                <div class="slot-era" id="slot-era" hidden></div>
+            </div>
+
+            <div class="tc__chart" id="tc-chart">
+                <!-- mini axis for the phone list -->
+                <div class="tc__miniaxis" id="tc-miniaxis" aria-hidden="true"></div>
+
+                <!-- before the table in the tab order; drawn at the right end of the axis -->
+                <button class="tc__play mono" id="tc-play" type="button" hidden>Pause</button>
+
+                <table class="tc__table" id="tc-table" role="table">
+                    <caption class="visually-hidden">The thirty objects by year taken: when each was taken, when it went back, and its status today</caption>
+                    <thead class="visually-hidden" role="rowgroup">
+                        <tr role="row">
+                            <th role="columnheader" scope="col">No.</th>
+                            <th role="columnheader" scope="col">Object</th>
+                            <th role="columnheader" scope="col">Taken</th>
+                            <th role="columnheader" scope="col">Back</th>
+                            <th role="columnheader" scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="tc__rows" id="tc-rows" role="rowgroup"></tbody>
+                    <tbody class="tc__unknown" id="tc-unknown" role="rowgroup"></tbody>
+                </table>
+
+                <!-- drawn on top of the rows: axis, era band, hover guides, the moving year -->
+                <div class="tc__plot" id="tc-plot" aria-hidden="true">
+                    <div class="tc__grid" id="tc-grid"></div>
+                    <div class="tc__band" id="tc-band"></div>
+                    <div class="tc__guides" id="tc-guides"></div>
+                    <div class="tc__cursor" id="tc-cursor"><span class="tc__cursor-year mono" id="tc-cursor-year"></span></div>
+                    <div class="tc__axis" id="tc-axis"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TOURS: the three tours, one line each -->
+        <section class="tc-tours" aria-labelledby="tours-title">
+            <div class="tc-tours__inner">
+                <h2 class="tc-tours__title" id="tours-title">Tours</h2>
+                <ul class="tc-tours__list">
+                    <li>
+                        <a href="../../Object-page.html" data-start-tour="Timeline Tour">
+                            <span class="tc-tours__name">Timeline</span>
+                            <span class="tc-tours__line">The thirty objects in the order they were made.</span>
+                            <span class="arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="../../Object-page.html" data-start-tour="Colonial Conquests Tour">
+                            <span class="tc-tours__name">Colonial Conquests</span>
+                            <span class="tc-tours__line">The thirty objects through the conquests that took them.</span>
+                            <span class="arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="../../Object-page.html" data-start-tour="Geo Tour">
+                            <span class="tc-tours__name">Geo</span>
+                            <span class="tc-tours__line">The thirty objects continent by continent.</span>
+                            <span class="arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                </ul>
+                <p class="tc-tours__more"><a href="../../tours.html#preferences">Personalize length and complexity</a></p>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER: same on every page, without the repeated wordmark -->
+    <footer class="site-footer grid">
+        <div class="site-footer__col">
+            <h2>Explore</h2>
+            <ul>
+                <li><a href="../../collection.html">Collection</a></li>
+                <li><a href="../../tours.html">Tours</a></li>
+                <li><a href="../../atlas.html">Atlas</a></li>
+                <li><a href="../../about.html">About &amp; team</a></li>
+                <li><a href="../../documentation.html">Documentation</a></li>
+            </ul>
+        </div>
+        <div class="site-footer__col site-footer__col--wide">
+            <h2>The project</h2>
+            <p>Developed for the final examination of Information Modelling and Web Technologies, held by professor Fabio Vitali, in the Master's Degree in Digital Humanities and Digital Knowledge at Alma Mater Studiorum, University of Bologna. It will not be maintained or updated past the scope of the course's examination.</p>
+        </div>
+        <div class="site-footer__col">
+            <h2>Contact</h2>
+            <p>Claims or suggestions? Reach us through the <a href="../../about.html#contact">team page</a>.</p>
+        </div>
+        <div class="site-footer__legal mono">
+            <span>© 2024 The Stolen Archive</span>
+            <span>Collection 001-030</span>
+        </div>
+    </footer>
+
+    <script src="../../site.js"></script>
+    <script src="../../inventory.js"></script>
+    <script src="../../timeline.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="c.js"></script>
+</body>
+</html>

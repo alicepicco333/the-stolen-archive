@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Stolen Archive | home proposal B, routes</title>
+    <meta name="description" content="A virtual exhibition of thirty cultural objects removed from their places of origin during colonial history.">
+    <link rel="icon" type="image/svg+xml" href="../../images/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../images/favicon-32.png">
+    <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png">
+    <script src="../../theme.js"></script>
+    <link rel="stylesheet" href="../../site.css">
+    <link rel="stylesheet" href="b.css">
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <!-- HEADER: same on every page -->
+    <header class="site-header">
+        <div class="site-header__inner grid">
+            <a class="wordmark" href="../../index.html" aria-label="The Stolen Archive, home"><img class="wordmark__icon" src="../../images/favicon.svg" alt="" width="32" height="32"></a>
+            <nav class="site-nav" aria-label="Main">
+                <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
+                <ul class="site-nav__links" id="nav-links">
+                    <li><a href="../../collection.html"><span class="mono">01</span>Collection</a></li>
+                    <li><a href="../../tours.html"><span class="mono">02</span>Tours</a></li>
+                    <li><a href="../../atlas.html"><span class="mono">03</span>Atlas</a></li>
+                    <li><a href="../../about.html"><span class="mono">04</span>About</a></li>
+                </ul>
+            </nav>
+            <div class="site-header__actions">
+                <button class="theme-toggle" type="button" aria-pressed="false">
+                    <span class="visually-hidden">Light mode</span>
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
+                </button>
+                <a class="btn btn--signal" href="../../Object-page.html" data-start-tour="Timeline Tour">Start tour <span class="arrow" aria-hidden="true">→</span></a>
+            </div>
+        </div>
+    </header>
+
+    <main id="main">
+
+        <!-- ROUTES: where each object was taken from (left), where it is held (right), one curve
+             per object. The rows are the real content: links on the left, cities on the right.
+             The curves are drawn by b.js and hidden from assistive technology. -->
+        <section class="routes" aria-labelledby="routes-title">
+            <div class="routes__grid grid">
+                <div class="routes__panel">
+                    <h1 class="routes__title" id="routes-title">The Stolen Archive</h1>
+                    <p class="routes__intro">A virtual exhibition of thirty cultural objects removed from their places of origin during colonial history.</p>
+                    <p class="routes__key mono">
+                        <span><span class="key" aria-hidden="true"></span>Removal</span>
+                        <span><span class="key key--back" aria-hidden="true"></span>Since returned</span>
+                    </p>
+                    <div class="routes__controls" hidden>
+                        <button class="routes__play" type="button" aria-label="Pause the routes">Pause</button>
+                        <span class="routes__year mono" aria-hidden="true"></span>
+                    </div>
+                    <p class="routes__atlas"><a href="../../atlas.html">All routes on the map <span aria-hidden="true">→</span></a></p>
+                    <!-- one fixed slot: the object (or the city) under the pointer or the keyboard focus.
+                         It repeats what the focused row already says, so it is hidden from screen readers. -->
+                    <div class="routes__slot slot" aria-hidden="true">
+                        <p class="slot__hint">Point at a place or a city, or move to it with Tab, to see its objects.</p>
+                    </div>
+                </div>
+
+                <div class="routes__diagram" id="routes-diagram">
+                    <div class="routes__from">
+                        <h2 class="routes__head">Taken from</h2>
+                        <div class="routes__groups" id="routes-from"></div>
+                    </div>
+                    <div class="routes__curves">
+                        <svg class="routes__svg" id="routes-svg" aria-hidden="true" focusable="false">
+                            <defs id="routes-masks"></defs>
+                            <g id="routes-paths"></g>
+                        </svg>
+                    </div>
+                    <div class="routes__to">
+                        <h2 class="routes__head">Held in</h2>
+                        <ul class="routes__holders" id="routes-to"></ul>
+                    </div>
+                </div>
+
+                <!-- phones: the same routes as a list, grouped by the city that holds them -->
+                <div class="hlist" id="routes-list"></div>
+            </div>
+        </section>
+
+        <!-- TOURS -->
+        <section class="tours-b" aria-labelledby="tours-title">
+            <div class="grid">
+                <h2 class="tours-b__title" id="tours-title">Tours</h2>
+                <ul class="tours-b__list">
+                    <li>
+                        <h3>Timeline</h3>
+                        <p>The thirty objects in chronological order.</p>
+                        <a href="../../Object-page.html" data-start-tour="Timeline Tour">Start the Timeline tour <span aria-hidden="true">→</span></a>
+                    </li>
+                    <li>
+                        <h3>Colonial Conquests</h3>
+                        <p>The thirty objects through the conquests that took them.</p>
+                        <a href="../../Object-page.html" data-start-tour="Colonial Conquests Tour">Start the Colonial Conquests tour <span aria-hidden="true">→</span></a>
+                    </li>
+                    <li>
+                        <h3>Geo</h3>
+                        <p>The thirty objects continent by continent.</p>
+                        <a href="../../Object-page.html" data-start-tour="Geo Tour">Start the Geo tour <span aria-hidden="true">→</span></a>
+                    </li>
+                </ul>
+                <p class="tours-b__more"><a href="../../tours.html#preferences">Choose length and complexity</a></p>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER: same on every page (without the repeated wordmark) -->
+    <footer class="site-footer grid">
+        <div class="site-footer__col">
+            <h2>Explore</h2>
+            <ul>
+                <li><a href="../../collection.html">Collection</a></li>
+                <li><a href="../../tours.html">Tours</a></li>
+                <li><a href="../../atlas.html">Atlas</a></li>
+                <li><a href="../../about.html">About &amp; team</a></li>
+                <li><a href="../../documentation.html">Documentation</a></li>
+            </ul>
+        </div>
+        <div class="site-footer__col site-footer__col--wide">
+            <h2>The project</h2>
+            <p>Developed for the final examination of Information Modelling and Web Technologies, held by professor Fabio Vitali, in the Master's Degree in Digital Humanities and Digital Knowledge at Alma Mater Studiorum, University of Bologna. It will not be maintained or updated past the scope of the course's examination.</p>
+        </div>
+        <div class="site-footer__col">
+            <h2>Contact</h2>
+            <p>Claims or suggestions? Reach us through the <a href="../../about.html#contact">team page</a>.</p>
+        </div>
+        <div class="site-footer__legal mono">
+            <span>© 2024 The Stolen Archive</span>
+            <span>Collection 001-030</span>
+        </div>
+    </footer>
+
+    <script src="../../site.js"></script>
+    <script src="../../inventory.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js"></script>
+    <script src="b.js"></script>
+</body>
+</html>
