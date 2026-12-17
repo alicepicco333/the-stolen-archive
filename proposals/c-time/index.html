@@ -54,24 +54,23 @@
             <!-- the five eras of timeline.js, on the same axis as the lines -->
             <div class="tc__eras" id="tc-eras" role="group" aria-label="Eras"></div>
 
-            <!-- one slot: the key, or the object under the pointer or focus, or the chosen era -->
+            <!-- one panel: the object under the pointer or focus (001 when there is none), or the chosen era -->
             <div class="tc__slot" id="tc-slot">
-                <div class="slot-key" id="slot-key">
-                    <p class="slot-key__lead">One line per object, from the year it was taken to the year it went back, or to today.</p>
-                    <ul class="slot-key__list">
-                        <li><span class="kmark" aria-hidden="true"><i class="k-dot"></i><i class="k-line"></i></span>taken</li>
-                        <li><span class="kmark" aria-hidden="true"><i class="k-dot"></i><i class="k-span"></i><i class="k-line"></i></span>taken over several years</li>
-                        <li><span class="kmark" aria-hidden="true"><i class="k-dash"></i><i class="k-line"></i></span>year not known exactly</li>
-                        <li><span class="kmark" aria-hidden="true"><i class="k-line"></i><i class="k-end"></i></span>went back</li>
-                        <li><span class="kmark kmark--open" aria-hidden="true"><i class="k-line"></i></span>still away today</li>
-                    </ul>
-                    <p class="slot-key__hint">Point at a row to see the object.</p>
-                </div>
                 <div class="slot-object" id="slot-object" hidden></div>
                 <div class="slot-era" id="slot-era" hidden></div>
             </div>
 
             <div class="tc__chart" id="tc-chart">
+                <!-- the key to the drawn lines, in the corner above the row names -->
+                <div class="tc__key" aria-hidden="true">
+                    <p class="tc__key-lead">One line per object</p>
+                    <p class="tc__key-marks">
+                        <span><span class="kmark"><i class="k-dot"></i><i class="k-line"></i></span>taken</span>
+                        <span><span class="kmark"><i class="k-line"></i><i class="k-end"></i></span>went back</span>
+                        <span><span class="kmark"><i class="k-line"></i></span>still away today</span>
+                    </p>
+                </div>
+
                 <!-- mini axis for the phone list -->
                 <div class="tc__miniaxis" id="tc-miniaxis" aria-hidden="true"></div>
 
@@ -131,7 +130,7 @@
                         </a>
                     </li>
                 </ul>
-                <p class="tc-tours__more"><a href="../../tours.html#preferences">Personalize length and complexity</a></p>
+                <p class="tc-tours__more"><a href="../../tours.html#preferences">Choose a shorter or longer tour</a></p>
             </div>
         </section>
     </main>

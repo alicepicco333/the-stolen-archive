@@ -1,11 +1,13 @@
-// Home proposal B, "Routes": where the thirty objects were taken from (left), where they are
-// held (right), one curve per object between them. Needs inventory.js (INVENTORY, PLACES, invNo),
-// GSAP + DrawSVGPlugin, and ../../perspectives.json for each object's status.
+// Home proposal B, "Routes": where the thirty objects were taken from (left), where they were
+// taken to (right), one curve per object between them. Needs inventory.js (INVENTORY, PLACES,
+// invNo), GSAP + DrawSVGPlugin, and ../../perspectives.json for each object's status.
 //
 // On load the curves are drawn in the order the objects were taken (the year in how.label;
-// objects with no year last), so the holding cities fill up; then the returned objects run back
-// along their routes and their lines turn dotted. One timeline, with Pause / Play / Replay.
-// prefers-reduced-motion shows the finished diagram. Phones get the same data as a list.
+// objects with no year last), so the cities fill up; then, for each returned object, a short
+// stroke runs back along its route, its tick in the city empties and "back <year>" appears by
+// its place of origin. Every route ends as a plain solid hairline. One timeline, with Pause /
+// Play / Replay; prefers-reduced-motion shows the finished diagram. At rest one object (001)
+// is selected, so its route, photo and story are on the first screen. Phones get a list.
 
 (function () {
   const ROOT = '../../';
@@ -14,8 +16,8 @@
   const fromBox = document.getElementById('routes-from');
   const toBox = document.getElementById('routes-to');
   const svg = document.getElementById('routes-svg');
-  const masks = document.getElementById('routes-masks');
   const pathsBox = document.getElementById('routes-paths');
+  const pulseBox = document.getElementById('routes-pulses');
   const listBox = document.getElementById('routes-list');
   const slot = document.querySelector('.routes__slot');
   const section = document.querySelector('.routes');
@@ -33,19 +35,27 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   // the year an object was taken: the first four-digit year in how.label ("1990s" counts as 1990);
-  // the label is only used to order the drawing and for the year shown while it draws
+  // only used to order the drawing and for the year shown while it draws
   function takenYear(o) {
     const m = o.how.label.match(/\b(\d{4})(s?)\b/);
     if (m) return { year: +m[1], text: `Taken ${m[1]}${m[2]}` };
     const c = o.how.label.match(/\b(\d{1,2}(?:st|nd|rd|th) century)\b/);
     return { year: null, text: c ? `Taken in the ${c[1]}` : 'Taken, no date given' };
   }
+  // the first year in INVENTORY.returned ("Returned 1902 (France) and 1921 (Germany)" -> 1902)
   const returnYear = (o) => {
     const m = o.returned && o.returned.match(/\d{4}/);
     return m ? +m[0] : null;
   };
 
-  const placeKey = (to) => (to ? Object.keys(PLACES).find((k) => PLACES[k] === to) : 'various');
+  // 027: perspectives.json says "Returned to Venice 1815", which is the return from Paris; the
+  // horses are still in Venice and never went back to Constantinople
+  const STATUS_OVERRIDE = {
+    27: { label: 'Kept in Venice', kind: 'kept', note: 'Back in Venice from Paris in 1815; never returned to Constantinople.' },
+  };
+
+  const SEVERAL = 'several';
+  const placeKey = (to) => (to ? Object.keys(PLACES).find((k) => PLACES[k] === to) : SEVERAL);
   const objects = INVENTORY.map((o) => {
     const t = takenYear(o);
     return {
@@ -54,7 +64,7 @@
       yearText: t.text,
       place: shortPlace(o.from.label),
       key: placeKey(o.to),
-      city: o.to ? shortPlace(o.to.label) : 'Various museums',
+      city: o.to ? shortPlace(o.to.label) : 'Several museums',
       backYear: returnYear(o),
     };
   });
@@ -65,20 +75,23 @@
   const takeOrder = [...objects].sort(byYear);
   const returnOrder = objects.filter((o) => o.returned).sort((a, b) => a.backYear - b.backYear || a.no - b.no);
 
-  // holding cities: most objects first; among the cities with one object, the ones that still
-  // hold it before the ones whose object has gone back; "Various museums" (Nok) last
+  // cities they were taken to: most objects first; among the cities with one object, the ones
+  // that still hold it before the ones whose object has gone back; "Several museums" (Nok) last
   const cities = {};
   for (const o of takeOrder) {
-    (cities[o.key] ||= { key: o.key, name: o.city, label: o.to ? o.to.label : 'Various museums', items: [] }).items.push(o);
+    (cities[o.key] ||= { key: o.key, name: o.city, label: o.to ? o.to.label : 'Several museums', items: [] }).items.push(o);
   }
   const cityList = Object.values(cities).sort((a, b) => {
-    if (a.key === 'various') return 1;
-    if (b.key === 'various') return -1;
+    if (a.key === SEVERAL) return 1;
+    if (b.key === SEVERAL) return -1;
     const formerA = a.items.every((o) => o.returned), formerB = b.items.every((o) => o.returned);
     return b.items.length - a.items.length || formerA - formerB || a.name.localeCompare(b.name);
   });
-  // each object's slot in its city, in the order they arrived (top to bottom)
-  for (const c of cityList) c.items.forEach((o, i) => { o.slot = i; });
+  for (const c of cityList) c.back = c.items.filter((o) => o.returned).length;
+
+  // "3", "3, 2 returned", "1, returned"
+  const backWords = (n, k) => (k ? `, ${k === n && n === 1 ? 'returned' : `${k} returned`}` : '');
+  const countWords = (n, k) => `${n} ${n === 1 ? 'object' : 'objects'}${k ? `, ${k} returned` : ''}`;
 
   // places of origin by region; inside a region in the order they were taken
   const REGIONS = ['Africa', 'Americas', 'Asia', 'Europe', 'Oceania'];
@@ -89,6 +102,11 @@
     .then((r) => r.json())
     .then((d) => { status = d.objects || {}; render(); })
     .catch(() => {});
+  function statusOf(o) {
+    if (STATUS_OVERRIDE[o.no]) return STATUS_OVERRIDE[o.no];
+    const s = status[o.no] && status[o.no].status;
+    return s ? { label: clean(s.label), kind: s.kind } : null;
+  }
 
   // ---------- the rows (real content: links and buttons) ----------
 
@@ -98,42 +116,47 @@
     <div class="group" style="--n: ${r.items.length}">
       <h3 class="group__name">${r.name}</h3>
       <ul>${r.items.map((o) => `
-        <li><a class="origin" href="${objHref(o)}" data-no="${o.no}"><span class="origin__place">${esc(o.place)}</span> <span class="origin__no">${invNo(o.no)}</span><span class="visually-hidden">: ${esc(o.title)}, to ${esc(o.city)}${o.returned ? ', since returned' : ''}</span></a></li>`).join('')}
+        <li><a class="origin" href="${objHref(o)}" data-no="${o.no}"><span class="origin__place">${esc(o.place)}</span>${o.returned ? ` <span class="origin__back">back ${o.backYear}</span>` : ''} <span class="origin__no">${invNo(o.no)}</span><span class="visually-hidden">: ${esc(o.title)}, taken to ${esc(o.city)}</span></a></li>`).join('')}
       </ul>
     </div>`).join('');
 
-  toBox.innerHTML = cityList.map((c) => `
-    <li class="holder" style="--n: ${c.items.length}" data-key="${c.key}">
+  toBox.innerHTML = cityList.map((c) => {
+    const n = c.items.length;
+    return `
+    <li class="holder${c.key === SEVERAL ? ' holder--several' : ''}" style="--n: ${n}" data-key="${c.key}">
       <button class="holder__btn" type="button" aria-pressed="false" aria-describedby="held-${c.key}">
         <span class="holder__ticks" aria-hidden="true">${c.items.map((o) => `<i data-no="${o.no}"></i>`).join('')}</span>
-        <span class="holder__label"><span class="holder__name">${esc(c.name)}</span>${c.key === 'various' ? '' : `<span class="holder__count" aria-hidden="true"></span>`}</span>
-        ${c.key === 'various' ? '' : `<span class="visually-hidden">, ${c.items.length} ${c.items.length === 1 ? 'object' : 'objects'}</span>`}
+        <span class="holder__label"><span class="holder__name">${esc(c.name)}</span>${c.key === SEVERAL ? '' : `<span class="holder__count" aria-hidden="true"><span class="holder__n"></span><span class="holder__back">${backWords(n, c.back)}</span></span>`}</span>${c.key === SEVERAL ? '' : `<span class="visually-hidden">, ${countWords(n, c.back)}</span>`}
       </button>
-      <span id="held-${c.key}" hidden>${c.items.map((o) => `${invNo(o.no)} ${esc(o.title)}, from ${esc(o.place)}${o.returned ? ', since returned' : ''}`).join('; ')}</span>
-    </li>`).join('');
+      <span id="held-${c.key}" hidden>${c.items.map((o) => `${invNo(o.no)} ${esc(o.title)}, from ${esc(o.place)}${o.returned ? `, back ${o.backYear}` : ''}`).join('; ')}</span>
+    </li>`;
+  }).join('');
 
   const originEls = Object.fromEntries([...fromBox.querySelectorAll('.origin')].map((a) => [a.dataset.no, a]));
   const holderEls = Object.fromEntries([...toBox.querySelectorAll('.holder')].map((li) => [li.dataset.key, li]));
   const tickEls = Object.fromEntries([...toBox.querySelectorAll('.holder__ticks i')].map((i) => [i.dataset.no, i]));
-  const countEls = Object.fromEntries(cityList.map((c) => [c.key, holderEls[c.key].querySelector('.holder__count')]));
+  const countEls = Object.fromEntries(cityList.map((c) => [c.key, holderEls[c.key].querySelector('.holder__n')]));
+  const backEls = Object.fromEntries(cityList.map((c) => [c.key, holderEls[c.key].querySelector('.holder__back')]));
 
-  // ---------- phones: the same data as a list, by holding city ----------
+  // ---------- phones: the same data as a list, by city ----------
 
-  listBox.innerHTML = cityList.map((c) => `
-    <section class="hlist__group${c.items.length === 1 ? ' hlist__group--single' : ''}" aria-labelledby="hl-${c.key}" style="--n: ${c.items.length}">
-      <h2 class="hlist__city" id="hl-${c.key}">${esc(c.name)}${c.key === 'various' ? '' : ` <span class="mono">${c.items.length}<span class="visually-hidden"> ${c.items.length === 1 ? 'object' : 'objects'}</span></span>`}</h2>
+  listBox.innerHTML = cityList.map((c) => {
+    const n = c.items.length;
+    return `
+    <section class="hlist__group${n === 1 ? ' hlist__group--single' : ''}${c.key === SEVERAL ? ' hlist__group--several' : ''}" aria-labelledby="hl-${c.key}" style="--n: ${n}">
+      <h2 class="hlist__city" id="hl-${c.key}">${esc(c.name)}${c.key === SEVERAL ? '' : ` <span class="mono"><span aria-hidden="true">${n}${backWords(n, c.back)}</span><span class="visually-hidden">${countWords(n, c.back)}</span></span>`}</h2>
       <ul>${c.items.map((o) => `
         <li><a href="${objHref(o)}">
-          <span class="key${o.returned ? ' key--back' : ''}" aria-hidden="true"></span>
-          <span class="hlist__route">${esc(o.place)} <span aria-hidden="true">&gt;</span><span class="visually-hidden"> to</span> ${esc(c.name)}</span>
-          <span class="hlist__obj"><span class="mono">${invNo(o.no)}</span> ${esc(o.title)}${o.returned ? `<span class="hlist__back">${esc(clean(o.returned))}</span>` : ''}</span>
+          <span class="hlist__obj"><span class="hlist__title">${esc(o.title)}</span>, from ${esc(o.place)}</span>
+          <span class="hlist__meta mono">${invNo(o.no)}${o.returned ? ` <span class="hlist__back">back ${o.backYear}</span>` : ''}</span>
         </a></li>`).join('')}
       </ul>
-    </section>`).join('');
+    </section>`;
+  }).join('');
 
   // ---------- the curves ----------
-  // one dashed path per object; returned objects also get a dotted path. Each path is revealed
-  // through a mask whose solid stroke DrawSVG draws, so the dashes and dots keep their pattern.
+  // one solid hairline per object; returned objects also get a short "pulse" stroke that runs
+  // back along the route during the drawing and is gone at the end
 
   const mk = (tag, attrs, parent) => {
     const el = document.createElementNS(svgNS, tag);
@@ -143,34 +166,23 @@
   };
   const curves = {};
   for (const o of objects) {
-    const c = { take: null, back: null, penTake: null, penBack: null };
-    const m1 = mk('mask', { id: `mt-${o.no}`, maskUnits: 'userSpaceOnUse', x: '-10', y: '-10', width: '10000', height: '10000' }, masks);
-    c.penTake = mk('path', { class: 'pen' }, m1);
-    c.take = mk('path', { class: 'route route--take', 'data-no': o.no }, pathsBox);
-    if (o.returned) {
-      const m2 = mk('mask', { id: `mb-${o.no}`, maskUnits: 'userSpaceOnUse', x: '-10', y: '-10', width: '10000', height: '10000' }, masks);
-      c.penBack = mk('path', { class: 'pen' }, m2);
-      c.back = mk('path', { class: 'route route--back', 'data-no': o.no }, pathsBox);
-    }
-    curves[o.no] = c;
+    curves[o.no] = {
+      route: mk('path', { class: `route${o.returned ? ' is-back' : ''}`, 'data-no': o.no }, pathsBox),
+      pulse: o.returned ? mk('path', { class: 'route-pulse' }, pulseBox) : null,
+    };
   }
-  function useMasks(on) {
+  // DrawSVG leaves stroke-dasharray / -dashoffset inline: removed once a drawing is over, so a
+  // new size (new path lengths) never cuts a route short
+  function clearDraw() {
     for (const o of objects) {
       const c = curves[o.no];
-      if (on) {
-        c.take.setAttribute('mask', `url(#mt-${o.no})`);
-        if (c.back) c.back.setAttribute('mask', `url(#mb-${o.no})`);
-      } else {
-        c.take.removeAttribute('mask');
-        if (c.back) c.back.removeAttribute('mask');
-      }
-      // once the diagram is finished, a returned object shows only its dotted route
-      c.take.classList.toggle('is-gone', !on && !!o.returned);
+      [c.route, c.pulse].forEach((p) => { if (p) { p.style.removeProperty('stroke-dasharray'); p.style.removeProperty('stroke-dashoffset'); } });
+      if (c.pulse) c.pulse.style.visibility = 'hidden';
     }
   }
 
   // positions come from the rows themselves: the curve leaves the middle of the origin row and
-  // lands on the object's slot in the city's block (blocks are as tall as the city's count)
+  // lands on the object's tick in the city's block (blocks are as tall as the city's count)
   function layout() {
     const box = svg.getBoundingClientRect();
     if (!box.width || !box.height) return false;
@@ -179,11 +191,13 @@
     for (const o of objects) {
       const r = originEls[o.no].getBoundingClientRect();
       const t = tickEls[o.no].getBoundingClientRect();
-      const y0 = r.top + r.height / 2 - box.top;
-      const y1 = t.top + t.height / 2 - box.top;
-      const d = `M0 ${y0.toFixed(1)}C${(W * 0.5).toFixed(1)} ${y0.toFixed(1)} ${(W * 0.5).toFixed(1)} ${y1.toFixed(1)} ${W.toFixed(1)} ${y1.toFixed(1)}`;
+      const y0 = (r.top + r.height / 2 - box.top).toFixed(1);
+      const y1 = (t.top + t.height / 2 - box.top).toFixed(1);
+      const h = (W * 0.5).toFixed(1);
+      const d = `M0 ${y0}C${h} ${y0} ${h} ${y1} ${W.toFixed(1)} ${y1}`;
       const c = curves[o.no];
-      [c.take, c.penTake, c.back, c.penBack].forEach((p) => p && p.setAttribute('d', d));
+      c.route.setAttribute('d', d);
+      if (c.pulse) c.pulse.setAttribute('d', d);
     }
     return true;
   }
@@ -203,7 +217,6 @@
 
   function build() {
     if (tl) tl.kill();
-    useMasks(true);
     events = [];
     tl = gsap.timeline({ paused: true, defaults: { ease: 'power2.inOut' }, onUpdate: sync, onComplete: finish });
     takeOrder.forEach((o, i) => {
@@ -211,19 +224,20 @@
       o.tTake = t;
       o.tArrive = t + DRAW * 0.92;
       events.push({ t, text: o.yearText });
-      tl.fromTo(curves[o.no].penTake, { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: DRAW }, t);
+      tl.fromTo(curves[o.no].route, { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: DRAW }, t);
     });
     const start = (takeOrder.length - 1) * STEP + DRAW + PAUSE;
     returnOrder.forEach((o, i) => {
       const t = start + i * RSTEP;
       o.tBack = t;
       events.push({ t, text: `Returned ${o.backYear}` });
-      // the dashed removal shrinks back toward the place of origin while the dotted line follows it
-      tl.to(curves[o.no].penTake, { drawSVG: '0% 0%', duration: RDRAW }, t);
-      tl.fromTo(curves[o.no].penBack, { drawSVG: '100% 100%' }, { drawSVG: '0% 100%', duration: RDRAW }, t);
+      // a short stroke travels from the city back to the place of origin, then is gone
+      const p = curves[o.no].pulse;
+      gsap.set(p, { drawSVG: '0% 0%', visibility: 'visible' });
+      tl.fromTo(p, { drawSVG: '86% 100%' }, { drawSVG: '0% 14%', duration: RDRAW, immediateRender: false }, t);
+      tl.set(p, { drawSVG: '0% 0%' }, t + RDRAW);
     });
     for (const o of objects) if (!o.returned) o.tBack = Infinity;
-    // the objects in the timeline also hold the start state, so the first frame is right
     sync();
     return tl;
   }
@@ -234,8 +248,9 @@
     el.classList.toggle(cls, on);
   }
 
-  // the rows follow the timeline: a place lights up when its object is taken, a city's block
-  // fills one tick per arrival (dotted once the object has gone back), the count goes up
+  // the rows follow the timeline: a place lights up when its object is taken; a city's block
+  // fills one tick per arrival and the count goes up; on a return the tick empties, the city
+  // counts it as returned and "back <year>" appears by the place of origin
   function sync() {
     const t = tl ? tl.time() : Infinity;
     const done = !tl || tl.progress() === 1;
@@ -243,7 +258,8 @@
     for (const o of objects) {
       set(`o${o.no}`, originEls[o.no], 'is-drawn', now >= o.tTake);
       set(`i${o.no}`, tickEls[o.no], 'is-in', now >= o.tArrive);
-      set(`b${o.no}`, tickEls[o.no], 'is-out', !!o.returned && now >= o.tBack + RDRAW * 0.4);
+      set(`b${o.no}`, tickEls[o.no], 'is-out', !!o.returned && now >= o.tBack + RDRAW * 0.15);
+      set(`r${o.no}`, originEls[o.no], 'is-back', !!o.returned && now >= o.tBack + RDRAW * 0.9);
     }
     for (const c of cityList) {
       const k = c.items.filter((o) => now >= o.tArrive).length;
@@ -252,6 +268,13 @@
         holderEls[c.key].classList.toggle('is-drawn', k > 0);
         if (countEls[c.key]) countEls[c.key].textContent = k ? String(k) : '';
       }
+      const b = c.items.filter((o) => o.returned && now >= o.tBack + RDRAW * 0.15).length;
+      if (backEls[c.key] && shown[`k${c.key}`] !== b) {
+        shown[`k${c.key}`] = b;
+        // the words keep their room from the start (the column never changes width)
+        backEls[c.key].textContent = backWords(c.items.length, b || c.back);
+        backEls[c.key].classList.toggle('is-shown', b > 0);
+      }
     }
     let text = '';
     if (!done) for (const e of events) if (e.t <= t) text = e.text;
@@ -259,9 +282,9 @@
   }
 
   function finish() {
-    useMasks(false);
+    clearDraw();
     sync();
-    layout(); // the rows may have moved a pixel while the counts changed: land the curves again
+    layout(); // land the curves again, in case a row moved a pixel
     setButton('replay');
   }
 
@@ -281,7 +304,7 @@
     if (tl) tl.kill();
     tl = null;
     for (const o of objects) { o.tTake = -1; o.tArrive = -1; o.tBack = o.returned ? -1 : Infinity; }
-    useMasks(false);
+    clearDraw();
     sync();
   }
 
@@ -319,10 +342,13 @@
   wide.addEventListener?.('change', () => { if (wide.matches && !tl) requestAnimationFrame(() => { if (layout()) showFinished(); }); });
 
   // ---------- pointer and keyboard: highlight one object or one city ----------
+  // At rest one object is selected (001), so the first screen shows one route followed end to
+  // end, with its photo. Hover or focus replaces it; leaving brings it back.
 
+  const REST = { type: 'obj', no: 1 };
   let hover = null;   // { type: 'obj', no } or { type: 'city', key }
   let pinned = null;  // a city chosen with a click / Enter stays highlighted
-  let leaveFrame = 0;
+  let leaveTimer = 0;
 
   const imgCache = {};
   function photo(o) {
@@ -337,50 +363,40 @@
     return imgCache[src];
   }
 
-  function statusLine(o) {
-    if (o.returned) return `<span class="slot__back">${esc(clean(o.returned))}</span>`;
-    const s = status[o.no] && status[o.no].status;
-    return s ? esc(clean(s.label)) : '';
-  }
-
   function render() {
-    const sel = hover || pinned;
-    section.classList.toggle('is-focus', !!sel);
+    const active = hover || pinned;
+    const sel = active || REST;
+    // other routes dim only while the visitor points at something
+    section.classList.toggle('is-focus', !!active);
     const onNos = new Set();
     let cityKey = null;
-    if (sel && sel.type === 'obj') { onNos.add(sel.no); cityKey = byNo[sel.no].key; }
-    if (sel && sel.type === 'city') { cityKey = sel.key; cities[sel.key].items.forEach((o) => onNos.add(o.no)); }
+    if (sel.type === 'obj') { onNos.add(sel.no); cityKey = byNo[sel.no].key; }
+    if (sel.type === 'city') { cityKey = sel.key; cities[sel.key].items.forEach((o) => onNos.add(o.no)); }
     for (const o of objects) {
       const on = onNos.has(o.no);
-      curves[o.no].take.classList.toggle('is-on', on);
-      if (curves[o.no].back) curves[o.no].back.classList.toggle('is-on', on);
+      curves[o.no].route.classList.toggle('is-on', on);
       originEls[o.no].classList.toggle('is-on', on);
       tickEls[o.no].classList.toggle('is-on', on);
     }
     // the highlighted routes are drawn last, over the others
-    onNos.forEach((no) => {
-      pathsBox.appendChild(curves[no].take);
-      if (curves[no].back) pathsBox.appendChild(curves[no].back);
-    });
+    onNos.forEach((no) => pathsBox.appendChild(curves[no].route));
     for (const c of cityList) {
       holderEls[c.key].classList.toggle('is-on', c.key === cityKey);
       holderEls[c.key].querySelector('button').setAttribute('aria-pressed', String(!!pinned && pinned.key === c.key));
     }
 
     // the slot
-    if (!sel) {
-      slot.innerHTML = '<p class="slot__hint">Point at a place or a city, or move to it with Tab, to see its objects.</p>';
-      return;
-    }
     if (sel.type === 'obj') {
       const o = byNo[sel.no];
+      const s = statusOf(o);
       const img = photo(o);
       slot.innerHTML = `
         <figure class="duotone slot__photo"></figure>
-        <p class="slot__meta mono"><span>${invNo(o.no)}</span><span>${statusLine(o)}</span></p>
+        <p class="slot__meta mono"><span>${invNo(o.no)}</span><span${s && s.kind === 'returned' ? ' class="slot__back"' : ''}>${s ? esc(s.label) : ''}</span></p>
         <p class="slot__title">${esc(o.title)}</p>
-        <p class="slot__route">${esc(o.from.label)} <span aria-hidden="true">&gt;</span> ${esc(o.to ? o.to.label : 'various museums')}</p>
-        <p class="slot__how">${esc(clean(o.how.label))}</p>`;
+        <p class="slot__route">${esc(o.from.label)} <span aria-hidden="true">&gt;</span> ${esc(o.to ? o.to.label : 'several museums')}</p>
+        <p class="slot__how">${esc(clean(o.how.label))}</p>${s && s.note ? `
+        <p class="slot__how slot__note">${esc(s.note)}</p>` : ''}`;
       const fig = slot.querySelector('.slot__photo');
       fig.appendChild(img);
       fig.classList.toggle('is-loading', !img.complete);
@@ -390,23 +406,24 @@
     const c = cities[sel.key];
     const n = c.items.length;
     slot.innerHTML = `
-      <p class="slot__meta mono"><span>${esc(c.label)}</span><span>${c.key === 'various' ? '' : `${n} ${n === 1 ? 'object' : 'objects'}`}</span></p>
-      <ol class="slot__list">${c.items.map((o) => `
-        <li><span class="mono">${invNo(o.no)}</span><span>${esc(o.title)}<span class="slot__from">${esc(o.place)}${o.returned ? `, <span class="slot__back">since returned</span>` : ''}</span></span></li>`).join('')}
+      <p class="slot__meta mono"><span>${esc(c.label)}</span><span>${c.key === SEVERAL ? '' : countWords(n, c.back)}</span></p>
+      <ol class="slot__list${n > 6 ? ' is-long' : ''}">${c.items.map((o) => `
+        <li><span class="mono">${invNo(o.no)}</span><span>${esc(o.title)}<span class="slot__from">${esc(o.place)}${o.returned ? `, <span class="mono">back ${o.backYear}</span>` : ''}</span></span></li>`).join('')}
       </ol>`;
   }
 
+  function same(a, b) { return a && b && a.type === b.type && a.no === b.no && a.key === b.key; }
   function enter(sel) {
-    clearTimeout(leaveFrame);
-    if (hover && sel && hover.type === sel.type && hover.no === sel.no && hover.key === sel.key) return;
+    clearTimeout(leaveTimer);
+    if (same(hover, sel)) return;
     hover = sel;
     render();
   }
   // moving from one row to the next (or across the gap between two regions) fires leave then
-  // enter: wait a moment before going idle, so the slot does not flash empty
+  // enter: wait a moment before going back to the resting object, so the slot does not flicker
   function leave() {
-    clearTimeout(leaveFrame);
-    leaveFrame = setTimeout(() => { hover = null; render(); }, 140);
+    clearTimeout(leaveTimer);
+    leaveTimer = setTimeout(() => { hover = null; render(); }, 140);
   }
 
   for (const o of objects) {
@@ -438,6 +455,7 @@
   document.addEventListener('click', (e) => {
     if (pinned && !e.target.closest('.holder')) { pinned = null; render(); }
   });
+  render();
 
   // ---------- "Start tour" links ----------
   // site.js sends every [data-start-tour] link to "Object-page.html", relative to the page; this

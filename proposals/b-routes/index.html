@@ -41,7 +41,7 @@
 
     <main id="main">
 
-        <!-- ROUTES: where each object was taken from (left), where it is held (right), one curve
+        <!-- ROUTES: where each object was taken from (left), where it was taken to (right), one curve
              per object. The rows are the real content: links on the left, cities on the right.
              The curves are drawn by b.js and hidden from assistive technology. -->
         <section class="routes" aria-labelledby="routes-title">
@@ -49,20 +49,15 @@
                 <div class="routes__panel">
                     <h1 class="routes__title" id="routes-title">The Stolen Archive</h1>
                     <p class="routes__intro">A virtual exhibition of thirty cultural objects removed from their places of origin during colonial history.</p>
-                    <p class="routes__key mono">
-                        <span><span class="key" aria-hidden="true"></span>Removal</span>
-                        <span><span class="key key--back" aria-hidden="true"></span>Since returned</span>
-                    </p>
                     <div class="routes__controls" hidden>
                         <button class="routes__play" type="button" aria-label="Pause the routes">Pause</button>
                         <span class="routes__year mono" aria-hidden="true"></span>
                     </div>
                     <p class="routes__atlas"><a href="../../atlas.html">All routes on the map <span aria-hidden="true">→</span></a></p>
-                    <!-- one fixed slot: the object (or the city) under the pointer or the keyboard focus.
-                         It repeats what the focused row already says, so it is hidden from screen readers. -->
-                    <div class="routes__slot slot" aria-hidden="true">
-                        <p class="slot__hint">Point at a place or a city, or move to it with Tab, to see its objects.</p>
-                    </div>
+                    <!-- one fixed slot: the object (or the city) under the pointer or the keyboard focus;
+                         at rest, object 001. It repeats what the rows already say, so it is hidden
+                         from screen readers. -->
+                    <div class="routes__slot slot" aria-hidden="true"></div>
                 </div>
 
                 <div class="routes__diagram" id="routes-diagram">
@@ -72,17 +67,17 @@
                     </div>
                     <div class="routes__curves">
                         <svg class="routes__svg" id="routes-svg" aria-hidden="true" focusable="false">
-                            <defs id="routes-masks"></defs>
                             <g id="routes-paths"></g>
+                            <g id="routes-pulses"></g>
                         </svg>
                     </div>
                     <div class="routes__to">
-                        <h2 class="routes__head">Held in</h2>
+                        <h2 class="routes__head">Taken to</h2>
                         <ul class="routes__holders" id="routes-to"></ul>
                     </div>
                 </div>
 
-                <!-- phones: the same routes as a list, grouped by the city that holds them -->
+                <!-- phones: the same routes as a list, grouped by the city they were taken to -->
                 <div class="hlist" id="routes-list"></div>
             </div>
         </section>
@@ -108,7 +103,7 @@
                         <a href="../../Object-page.html" data-start-tour="Geo Tour">Start the Geo tour <span aria-hidden="true">→</span></a>
                     </li>
                 </ul>
-                <p class="tours-b__more"><a href="../../tours.html#preferences">Choose length and complexity</a></p>
+                <p class="tours-b__more"><a href="../../tours.html#preferences">Choose a shorter or longer tour</a></p>
             </div>
         </section>
     </main>

@@ -64,18 +64,27 @@
   getJSON(`${ROOT}images/credits.json`).then((c) => { state.credits = c || {}; writeCredit(); });
 
   // ---------- the record ----------
+  // wording shown on this page only (perspectives.json stays as it is): the horses went back to
+  // Venice, not to Constantinople, so "returned" would mislead; the museum's full name has a dash
+  const SHOWN = {
+    27: { status: { kind: 'kept', label: 'Kept in Venice' }, note: 'Back in Venice from Paris in 1815; never returned to Constantinople.' },
+    8: { holderVoice: 'Musée du quai Branly, Paris (until 2021)' },
+  };
+  const statusOf = (no) => (SHOWN[no] && SHOWN[no].status) || (state.persp[String(no)] || {}).status;
+
   function statusHTML(o, p) {
-    const s = p && p.status;
+    const s = statusOf(o.no);
+    const note = (SHOWN[o.no] && SHOWN[o.no].note) || o.returned;
     let html = '';
     if (s) html += `<span class="rec-status rec-status--${esc(s.kind)}">${esc(plain(s.label))}</span>`;
-    if (o.returned) html += `<span class="rec-status__note">${textHTML(o.returned)}</span>`;
+    if (note) html += `<span class="rec-status__note">${textHTML(note)}</span>`;
     return html;
   }
 
-  function voiceHTML(v) {
+  function voiceHTML(v, name) {
     if (!v || !v.text || !v.text.length) return '';
     const src = v.sources && v.sources[0];
-    return `<p class="rec__voice-name">${esc(plain(v.voice))}</p>`
+    return `<p class="rec__voice-name">${esc(plain(name || v.voice))}</p>`
       + `<p class="rec__voice-text">${textHTML(firstSentence(v.text[0]))}</p>`
       + (src ? `<p class="rec__source mono"><span>Source</span><a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(plain(src.title))}<span class="visually-hidden"> (opens in a new tab)</span></a></p>` : '');
   }
@@ -95,7 +104,7 @@
     $('rec-status').innerHTML = status;
     $('rec-status').parentElement.hidden = !status;
     const origin = voiceHTML(p && p.origin);
-    const holder = voiceHTML(p && p.holder);
+    const holder = voiceHTML(p && p.holder, SHOWN[no] && SHOWN[no].holderVoice);
     $('rec-origin').innerHTML = origin;
     $('rec-holder').innerHTML = holder;
     $('rec-origin').parentElement.hidden = !origin;
@@ -104,8 +113,8 @@
   }
 
   function announce(no) {
-    const p = state.persp[String(no)];
-    live.textContent = `No. ${invNo(no)}, ${titleOf(no)}.${p && p.status ? ` ${plain(p.status.label)}.` : ''}`;
+    const s = statusOf(no);
+    live.textContent = `No. ${invNo(no)}, ${titleOf(no)}.${s ? ` ${plain(s.label)}.` : ''}`;
   }
 
   // ---------- photo ----------
@@ -131,7 +140,8 @@
     const s = Math.min(W / img.naturalWidth, H / img.naturalHeight);
     const w = Math.round(img.naturalWidth * s);
     const h = Math.round(img.naturalHeight * s);
-    Object.assign(layer.style, { left: `${Math.round((W - w) / 2)}px`, top: `${Math.round((H - h) / 2)}px`, width: `${w}px`, height: `${h}px` });
+    // centred across, top edge level with the record's first line
+    Object.assign(layer.style, { left: `${Math.round((W - w) / 2)}px`, top: '0px', width: `${w}px`, height: `${h}px` });
   }
   new ResizeObserver(() => layers.forEach(place)).observe(plate);
 
@@ -231,9 +241,9 @@
   })();
   let view = null;
   try { view = localStorage.getItem('recordView'); } catch (e) { /* no storage */ }
-  // without a saved choice: the scan on wide screens, the photo on phones (three.js and the
-  // model are a large download; the button is there to ask for it)
-  const wantScan = () => (view ? view === '3d' : wide.matches);
+  // the photo is the default (it is the object's real surface); the scan is shown when the
+  // visitor asks for it, and that choice is kept
+  const wantScan = () => view === '3d';
   let viewer = null;
   let viewerLoading = null;
   let scanToken = 0;
@@ -363,30 +373,34 @@
     } else {
       target.appendChild(mark);
     }
-    // phones: keep the current number in view in the scrolling row (no page scroll)
+    $('rec-count').textContent = `${invNo(no)} / ${invNo(MAX)}`;
+    stepButtons.forEach((b) => {
+      const edge = Number(b.dataset.step) < 0 ? no === 1 : no === MAX;
+      b.setAttribute('aria-disabled', String(edge));
+    });
+    // phones: keep the current number in view in the scrolling row (no page scroll), second
+    // from the left, so the number cut at the right edge still shows the row goes on
     if (!wide.matches) {
-      const row = rail;
-      const left = target.parentElement.offsetLeft - row.clientWidth / 2 + target.offsetWidth / 2;
-      row.scrollTo({ left, behavior: motion ? 'smooth' : 'auto' });
+      const item = target.parentElement;
+      const left = item.offsetLeft - item.offsetWidth - 2;
+      rail.scrollTo({ left, behavior: motion ? 'smooth' : 'auto' });
     }
   }
 
   rail.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-no]');
-    if (b) go(Number(b.dataset.no));
+    if (b) go(Number(b.dataset.no), { reveal: true });
   });
+  // previous / next at the ends of the rail (phones)
+  const stepButtons = [...document.querySelectorAll('.rec__step')];
+  stepButtons.forEach((b) => b.addEventListener('click', () => go(state.no + Number(b.dataset.step), { reveal: true })));
 
-  // the title of the number under the pointer, above the rail
-  const railNav = rail.parentElement;
+  // the title of the number under the pointer, on the rail's counter line
+  const railNav = rail.closest('.rec__rail');
   function showPreview(b) {
     const no = Number(b.dataset.no);
     preload(no);
-    preview.textContent = titleOf(no);
-    const navBox = railNav.getBoundingClientRect();
-    const box = b.getBoundingClientRect();
-    const w = preview.offsetWidth;
-    const x = Math.max(0, Math.min(navBox.width - w, box.left - navBox.left + box.width / 2 - w / 2));
-    preview.style.left = `${x}px`;
+    preview.textContent = `${invNo(no)} ${titleOf(no)}`;
     preview.classList.add('is-on');
   }
   const hidePreview = () => preview.classList.remove('is-on');
@@ -407,7 +421,19 @@
     history.replaceState(null, '', url);
   }
 
-  function go(no, { animate = true } = {}) {
+  // after a change the visitor asked for, the number and title are brought into view when
+  // they are off screen (phones: the rail sits at the bottom, the head may be far above)
+  function revealHead() {
+    const head = section.querySelector('.rec__head');
+    const header = document.querySelector('.site-header');
+    const top = header ? header.offsetHeight : 72;
+    const r = head.getBoundingClientRect();
+    const bottom = railNav.getBoundingClientRect().top;
+    if (r.top >= top && r.bottom <= bottom) return;
+    window.scrollTo({ top: Math.max(0, window.scrollY + r.top - top - 12), behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+  }
+
+  function go(no, { animate = true, reveal = false } = {}) {
     no = Math.max(1, Math.min(MAX, no));
     if (no === state.no) return;
     const dir = no > state.no ? 1 : -1;
@@ -417,6 +443,7 @@
     state.no = no;
     markRail(no, motion);
     syncURL(no);
+    if (reveal) revealHead();
     hidePreview();
     // leaving a scan: the plate is cleared under it, so the next photo is wiped onto an empty plate
     if (!scanBox.hidden) {
@@ -476,7 +503,7 @@
     let n = state.no + (e.key === 'ArrowRight' ? 1 : -1);
     if (e.key === 'Home') n = 1;
     if (e.key === 'End') n = MAX;
-    go(n, { animate: !e.repeat });
+    go(n, { animate: !e.repeat, reveal: true });
     if (inRail) railButtons[state.no - 1].focus();
   });
 
@@ -498,7 +525,7 @@
       const dy = e.clientY - sy;
       const speed = Math.abs(dx) / Math.max(1, performance.now() - st);
       if (Math.abs(dx) > Math.abs(dy) * 1.5 && (Math.abs(dx) > 60 || (Math.abs(dx) > 24 && speed > 0.4))) {
-        go(state.no + (dx < 0 ? 1 : -1));
+        go(state.no + (dx < 0 ? 1 : -1), { reveal: true });
       }
     });
     el.addEventListener('pointercancel', () => { id = null; });

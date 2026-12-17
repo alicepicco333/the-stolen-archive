@@ -55,7 +55,7 @@
         <section class="rec grid" id="record" aria-labelledby="site-title">
             <div class="rec__intro">
                 <h1 class="rec__site" id="site-title">The Stolen Archive</h1>
-                <p>A virtual exhibition of thirty artifacts that were appropriated during various eras of colonial history.</p>
+                <p>A virtual exhibition of thirty cultural objects removed from their places of origin during colonial history.</p>
             </div>
 
             <figure class="rec__stage">
@@ -80,7 +80,7 @@
 
             <article class="rec__record" aria-labelledby="rec-title">
                 <header class="rec__head">
-                    <p class="rec__no" aria-hidden="true"><span class="rec__no-prefix">No.</span><span class="rec__no-clip"><span class="rec__no-num" id="rec-no">001</span></span></p>
+                    <p class="rec__no" aria-hidden="true"><span class="rec__no-prefix">No.</span> <span class="rec__no-clip"><span class="rec__no-num" id="rec-no">001</span></span></p>
                     <h2 class="rec__title" id="rec-title" data-slot><span class="visually-hidden" id="rec-title-no"></span><span id="rec-title-text"></span></h2>
                 </header>
 
@@ -107,8 +107,14 @@
 
             <!-- the thirty inventory numbers: one button each, the current one marked -->
             <nav class="rec__rail" aria-label="The thirty objects">
-                <p class="rec__preview mono" id="rec-preview" aria-hidden="true"></p>
-                <ol class="rec__numbers" id="rec-rail"></ol>
+                <!-- where the visitor is in the thirty, and the title of the number under the pointer:
+                     in the rail's own line, so it never covers the record -->
+                <p class="rec__count mono"><span id="rec-count">001 / 030</span><span class="rec__preview" id="rec-preview" aria-hidden="true"></span></p>
+                <div class="rec__rail-row">
+                    <button class="icon-btn rec__step" type="button" data-step="-1" aria-label="Previous object"><svg class="icon-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+                    <ol class="rec__numbers" id="rec-rail"></ol>
+                    <button class="icon-btn rec__step" type="button" data-step="1" aria-label="Next object"><svg class="icon-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+                </div>
             </nav>
 
             <p class="visually-hidden" id="rec-live" aria-live="polite"></p>
@@ -128,19 +134,19 @@
                 <li>
                     <a href="../../Object-page.html" data-start-tour="Colonial Conquests Tour">
                         <h3>Colonial Conquests</h3>
-                        <p>Colonial looting beside other ways of taking: wars between European states, excavations, sales and gifts.</p>
+                        <p>Colonial looting set beside wars between European states, excavations, sales and gifts.</p>
                         <span class="arrow" aria-hidden="true">→</span>
                     </a>
                 </li>
                 <li>
                     <a href="../../Object-page.html" data-start-tour="Geo Tour">
                         <h3>Geo</h3>
-                        <p>The objects by the continent they were taken from: Africa, the Americas, Asia, Europe and Oceania.</p>
+                        <p>The objects grouped by the continent they were taken from.</p>
                         <span class="arrow" aria-hidden="true">→</span>
                     </a>
                 </li>
             </ol>
-            <p class="rec-tours__more"><a href="../../collection.html">All thirty in the collection</a><a href="../../atlas.html">Where each was taken from, on the atlas</a></p>
+            <p class="rec-tours__more"><a href="../../tours.html#preferences">Choose a shorter or longer tour</a><a href="../../collection.html">All thirty in the collection</a><a href="../../atlas.html">Where each was taken from, on the atlas</a></p>
         </section>
     </main>
 

@@ -2,15 +2,15 @@
    Only layout and structure: every colour, face and radius comes from ../../site.css.
 
    First screen, on the 12-column grid
-     row 1  site title (cols 1-6) and the one-line intro (cols 7-12)
+     row 1  site title and the one-line intro, together on the left
      row 2  the stage: photo or 3D scan (cols 1-6) | the record (cols 7-12)
      row 3  the rail of the thirty inventory numbers (all columns), held at the bottom
             of the screen while the record is taller than the screen
    Below: the three tours in one row, then the footer. */
 
 .home-record {
-    --rail-h: 4.25rem;        /* one row of 44px buttons and its padding */
-    --intro-h: 4.75rem;
+    --rail-h: 5.5rem;         /* the counter line, one row of 44px buttons, padding */
+    --intro-h: 3.5rem;
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -23,26 +23,24 @@
     row-gap: 0;
 }
 
-/* row 1: the site, once, at a modest size */
+/* row 1: the site, once, at a modest size: the title and its one sentence as one block */
 .rec__intro {
     grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: subgrid;
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    padding-block: 1rem 0.9rem;
-    border-bottom: 1px solid var(--rule);
+    gap: 0.25rem 1rem;
+    padding-top: 1rem;
 }
 .rec__site {
-    grid-column: 1 / span 6;
     font-size: var(--step-1);
     line-height: 1.1;
     text-transform: uppercase;
     letter-spacing: 0.01em;
 }
 .rec__intro p {
-    grid-column: 7 / -1;
     margin: 0;
-    max-width: 52ch;
+    max-width: none;
     font-size: 0.9375rem;
     line-height: 1.45;
     color: var(--fg-muted);
@@ -128,37 +126,36 @@
     padding-bottom: 1.25rem;
     touch-action: pan-y pinch-zoom;
 }
+/* the number sits on the title's first line, no bigger than it: the title leads */
 .rec__head {
+    --head-size: clamp(1.5rem, 0.85rem + 1.45vw, 2.5rem);
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 1.25rem;
-    align-items: end;
+    column-gap: 1rem;
+    align-items: baseline;
     padding-bottom: 1rem;
 }
-/* the inventory number: the only number set big (site rule) */
+/* the inventory number, in the display face at the title's size, in the muted colour */
 .rec__no {
-    display: flex;
-    align-items: flex-start;
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(3.25rem, 1.6rem + 3.6vw, 6rem);
-    line-height: 0.8;
-    letter-spacing: -0.02em;
+    font-size: var(--head-size);
+    line-height: 0.95;
+    color: var(--fg-muted);
+    white-space: nowrap;
 }
 .rec__no-prefix {
-    margin: 0.2rem 0.4rem 0 0;
+    margin-right: 0.1rem;
     font-family: var(--font-mono);
     font-size: 0.75rem;
-    line-height: 1;
     letter-spacing: 0.04em;
-    color: var(--fg-muted);
 }
-/* the number rolls inside this window when the record changes */
-.rec__no-clip { display: block; overflow: clip; padding-block: 0.06em 0.02em; }
-.rec__no-num { display: block; }
+/* the number rolls inside this window when the record changes (clip-path, not overflow,
+   so the number keeps its baseline) */
+.rec__no-clip { display: inline-block; clip-path: inset(0 -0.2em); }
+.rec__no-num { display: inline-block; }
 .rec__title {
-    margin-bottom: 0.04em;
-    font-size: clamp(1.5rem, 0.85rem + 1.45vw, 2.5rem);
+    font-size: var(--head-size);
     line-height: 0.95;
     text-transform: uppercase;
     overflow-wrap: break-word;
@@ -242,11 +239,17 @@
     bottom: 0;
     z-index: 5;
     margin-top: 1rem;
-    padding-block: 0.75rem;
+    padding-block: 0.5rem 0.75rem;
     background: var(--bg);
     border-top: 1px solid var(--rule);
 }
+.rec__rail-row { display: flex; align-items: center; gap: 4px; }
+/* previous / next: phones only, where the numbers scroll */
+.rec__step { display: none; flex: none; }
+.rec__step[aria-disabled="true"] { opacity: 0.35; cursor: default; }
 .rec__numbers {
+    flex: 1;
+    min-width: 0;
     position: relative;
     display: grid;
     grid-template-columns: repeat(30, minmax(0, 1fr));
@@ -270,7 +273,9 @@
     cursor: pointer;
     transition: color 0.15s ease, background-color 0.15s ease;
 }
-.rec__numbers button:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 10%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+    .rec__numbers button:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 10%, transparent); }
+}
 .rec__numbers button[aria-current="true"] { background: var(--fg); color: var(--bg); }
 .rec__numbers button:focus-visible { outline-offset: 2px; z-index: 1; }
 .rec__mark {
@@ -282,23 +287,21 @@
     background: var(--signal);
     pointer-events: none;
 }
-/* the title of the number under the pointer (or keyboard focus), above the rail */
-.rec__preview {
-    position: absolute;
-    bottom: calc(100% + 6px);
-    left: 0;
+/* the counter ("005 / 030") and, beside it, the title of the number under the pointer or
+   keyboard focus: on the rail's own line, so nothing in the record is ever covered */
+.rec__count {
+    display: flex;
+    gap: 1rem;
+    min-height: 1.2rem;
     max-width: none;
-    margin: 0;
-    padding: 0.35rem 0.6rem;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    background: var(--bg);
-    font-size: 0.75rem;
+    margin: 0 0 0.35rem;
+    font-size: 0.6875rem;
+    line-height: 1.2rem;
+    letter-spacing: 0.04em;
+    color: var(--fg-muted);
     white-space: nowrap;
-    opacity: 0;
-    transition: opacity 0.12s ease;
-    pointer-events: none;
 }
+.rec__preview { overflow: hidden; text-overflow: ellipsis; color: var(--fg); opacity: 0; transition: opacity 0.12s ease; }
 .rec__preview.is-on { opacity: 1; }
 
 /* ---------- tours: one compact block ---------- */
@@ -363,7 +366,7 @@
     .rec__numbers button { min-width: 0; }
 }
 @media (max-width: 1431px) and (pointer: coarse), (max-width: 1100px) and (min-width: 801px) {
-    .home-record { --rail-h: 7rem; }
+    .home-record { --rail-h: 8.25rem; }
     .rec__numbers { grid-template-columns: repeat(15, minmax(0, 1fr)); row-gap: 1px; }
     .rec__numbers button { min-width: 44px; }
 }
@@ -374,8 +377,7 @@
     .rec__intro { padding-block: 0.7rem 0.6rem; }
     .rec__stage { margin-top: 1rem; }
     .rec__record { padding-top: 1rem; }
-    .rec__no { font-size: clamp(3rem, 1rem + 3.6vw, 4.5rem); }
-    .rec__title { font-size: clamp(1.4rem, 0.8rem + 1.2vw, 2.1rem); }
+    .rec__head { --head-size: clamp(1.4rem, 0.8rem + 1.2vw, 2.1rem); }
     .rec__head { padding-bottom: 0.75rem; }
     .rec__record { padding-bottom: 0.75rem; }
     .rec__fields > div { padding: 0.4rem 0; }
@@ -394,7 +396,7 @@
 }
 
 @media (max-width: 800px) {
-    .home-record { --rail-h: 4.5rem; }
+    .home-record { --rail-h: 6rem; }
     .rec { min-height: 0; grid-template-rows: none; }
     .rec__intro { display: block; padding-block: 1rem; }
     .rec__intro p { margin-top: 0.4rem; }
@@ -409,8 +411,9 @@
     .rec__bar { flex-wrap: wrap; }
     .rec__record { grid-column: 1 / -1; grid-row: 3; padding-top: 1.5rem; }
     .rec__fields > div { grid-template-columns: 1fr; gap: 0.2rem; }
-    .rec__no { font-size: 3.25rem; }
-    /* the numbers become one row that scrolls sideways */
+    .rec__head { --head-size: 1.75rem; }
+    /* the numbers become one row that scrolls sideways, between previous and next; four and a bit
+       numbers show, so the cut one at the edge says the row goes on */
     .rec__rail { grid-row: 4; margin-top: 0.5rem; padding-block: 0.6rem; }
     .rec__numbers {
         display: flex;
@@ -421,8 +424,9 @@
         scrollbar-width: none;
     }
     .rec__numbers::-webkit-scrollbar { display: none; }
-    .rec__numbers li { flex: none; scroll-snap-align: center; }
-    .rec__numbers button { width: 48px; }
+    .rec__numbers li { flex: 0 0 max(44px, calc((100% - 8px) / 4.4)); scroll-snap-align: center; }
+    .rec__numbers button { width: 100%; }
+    .rec__step { display: grid; width: 44px; height: 44px; }
     .rec__preview { display: none; }
 
     .rec-tours__title, .rec-tours__list, .rec-tours__more { grid-column: 1 / -1; }
