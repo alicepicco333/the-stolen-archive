@@ -1,14 +1,14 @@
 // Proposal B, first screen: the caption under the ring, the buttons, and the ring itself
 // (ring.js, three.js), which is only imported once the page has painted. Needs inventory.js
-// (INVENTORY, invNo) and window.archiveStatus from b.js (each object's status).
+// (INVENTORY, invNo) and, from b.js, window.archiveStatus (each object's status) and
+// window.archiveRegions (the order of the routes diagram: by region, then by year taken), so the
+// ring holds the objects in the same order as the section below it.
 //
 // The caption always names the object in front: inventory number, title, its route in short
 // ("Benin City > London") and its status, and links to the object page. The HTML already holds
-// 001, so the first paint is complete and nothing moves when the script runs.
-// ?hero=scans: the 3D scans of the objects themselves (models/manifest.json, same_object).
-// ?hero=photos: the thirty lead photos. Without a parameter: scans, except on phones (800px and
-// narrower), which get the photos: thirty flat plates cost less to download and to draw than
-// seven detailed scans, and they show the whole collection.
+// 001, so the first paint is complete and nothing moves when the script runs. Each time the
+// object in front changes, an "archive:front" event tells the routes below (b.js), whose panel
+// then shows the same object.
 // Screen readers hear nothing while the ring turns by itself; a step the visitor makes (buttons,
 // drag, a click on an object) is announced once it has settled.
 
@@ -24,41 +24,35 @@ if (section && typeof INVENTORY !== 'undefined') init();
 
 function init() {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const param = new URLSearchParams(window.location.search).get('hero');
-  const variant = param === 'scans' || param === 'photos' ? param
-    : window.matchMedia('(max-width: 800px)').matches ? 'photos' : 'scans';
-  section.dataset.variant = variant;
-
   const clean = (s) => String(s || '').replace(/[\u2013\u2014]/g, '-');
   const shortPlace = (label) => label.replace(/\s*\([^)]*\)/g, '').split(',')[0].trim();
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const byNo = Object.fromEntries(INVENTORY.map((o) => [o.no, o]));
   const objHref = (no) => `${ROOT}Object-page.html?no=${no}`;
-  const display = (o) => ROOT + 'images/display/' + o.images[0].split('/').pop().replace(/\.[a-z]+$/i, '.jpg');
+  // the 512px copies of the lead photos made for the ring (same base name, always .jpg)
+  const ringPhoto = (o) => ROOT + 'images/ring/' + o.images[0].split('/').pop().replace(/\.[a-z]+$/i, '.jpg');
 
-  // ---------- the objects on the ring ----------
+  // ---------- the objects on the ring, in the routes' order ----------
 
-  let items = null;
-  const itemsReady = variant === 'photos'
-    ? Promise.resolve(INVENTORY.map((o) => ({ no: o.no, src: display(o) })))
-    : fetch(ROOT + 'models/manifest.json')
-      .then((r) => r.json())
-      .then((m) => Object.keys(m)
-        .filter((k) => m[k].kind === 'scan' && m[k].same_object === true && byNo[+k])
-        .map((k) => ({ no: +k, src: ROOT + m[k].model, entry: m[k] }))
-        .sort((a, b) => a.no - b.no));
-  itemsReady.then((list) => { items = list; }).catch(() => { items = null; });
+  const regions = window.archiveRegions
+    || ['Africa', 'Americas', 'Asia', 'Europe', 'Oceania'].map((name) => ({ name, nos: INVENTORY.filter((o) => o.region === name).map((o) => o.no) }));
+  const groups = regions
+    .map((r) => ({ name: r.name, items: r.nos.filter((no) => byNo[no]).map((no) => ({ no, label: invNo(no), src: ringPhoto(byNo[no]) })) }))
+    .filter((g) => g.items.length);
+  const items = groups.flatMap((g) => g.items);
+  if (!items.length) return;
 
   // ---------- the caption ----------
 
   let status = {};
-  let index = 0; // position on the ring of the object in front
+  let index = Math.max(0, items.findIndex((it) => it.no === 1)); // position of the object in front
   let hovered = null; // the object under the pointer, if any
+  let told = null;
   const noEl = link.querySelector('.hero-b__no');
   const nameEl = link.querySelector('.hero-b__name');
   const routeEl = link.querySelector('.hero-b__route');
   const statusEl = link.querySelector('.hero-b__status');
-  const current = () => byNo[items ? items[index].no : 1];
+  const current = () => byNo[items[index].no];
   const routeOf = (o) => [shortPlace(o.from.label), o.to ? shortPlace(o.to.label) : 'Several museums'];
   const statusOf = (o) => (status[o.no] && status[o.no].status) || null;
 
@@ -74,6 +68,10 @@ function init() {
     statusEl.classList.toggle('is-returned', !!s && s.kind === 'returned');
     // the pointer on the object in front lights up its caption
     link.classList.toggle('is-hot', hovered !== null && hovered === index);
+    if (told !== o.no) {
+      told = o.no;
+      document.dispatchEvent(new CustomEvent('archive:front', { detail: { no: o.no } }));
+    }
   }
   function announce() {
     const o = current();
@@ -114,7 +112,6 @@ function init() {
 
   // previous / next: through the ring when it is there, otherwise the caption alone
   stepBtns.forEach((b) => b.addEventListener('click', () => {
-    if (!items) return;
     const dir = +b.dataset.step;
     takeOver();
     if (ring) ring.step(dir);
@@ -138,12 +135,11 @@ function init() {
     else window.addEventListener('load', resolve, { once: true });
   }).then(() => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0))));
 
-  Promise.all([itemsReady, painted]).then(async ([list]) => {
-    if (!list || !list.length || !webgl()) { section.classList.add('is-flat'); return; }
+  painted.then(async () => {
+    if (!webgl()) { section.classList.add('is-flat'); return; }
     const { createRing } = await import('./ring.js');
     ring = createRing(ringBox, {
-      variant,
-      items: list,
+      groups,
       onFront(i) { index = i; show(); },
       onSettle(i) { index = i; show(); announce(); },
       onOpen(item) { window.location.href = objHref(item.no); },
@@ -153,7 +149,6 @@ function init() {
     ring.start(index);
     ring.setAuto(turning());
     pauseBtn.dataset.ready = 'true';
-    window.HeroRing = ring; // for checks in the browser console
   }).catch((err) => {
     console.warn('The ring could not start', err);
     section.classList.add('is-flat');

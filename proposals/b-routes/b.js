@@ -5,10 +5,11 @@
 // When the diagram scrolls into view (ScrollTrigger, once) the curves are drawn in the order the
 // objects were taken (the year in how.label; objects with no year last), so the cities fill up;
 // then, for each returned object, a short stroke runs back along its route, its tick in the city
-// empties and "back <year>" appears by its place of origin. Every route ends as a plain solid
+// empties and "returned <year>" appears by its place of origin. Every route ends as a plain solid
 // hairline. One timeline, with Play / Pause / Replay; prefers-reduced-motion shows the finished
-// diagram. At rest one object (001) is selected, so one route, its photo and its story are
-// shown next to the diagram. Phones get a list.
+// diagram. At rest the object in front of the ring above (hero.js) is selected, so one route,
+// its photo and its story are shown next to the diagram, and it changes with the ring. Phones
+// get a list.
 
 (function () {
   const ROOT = '../../';
@@ -85,13 +86,15 @@
   });
   for (const c of cityList) c.back = c.items.filter((o) => o.returned).length;
 
-  // "3", "3, 2 returned", "1, returned"
-  const backWords = (n, k) => (k ? `, ${k === n && n === 1 ? 'returned' : `${k} returned`}` : '');
-  const countWords = (n, k) => `${n} ${n === 1 ? 'object' : 'objects'}${k ? `, ${k} returned` : ''}`;
+  // "3", "3, 2 since returned", "1, since returned"
+  const backWords = (n, k) => (k ? `, ${k === n && n === 1 ? 'since returned' : `${k} since returned`}` : '');
+  const countWords = (n, k) => `${n} ${n === 1 ? 'object' : 'objects'}${k ? `, ${k} since returned` : ''}`;
 
   // places of origin by region; inside a region in the order they were taken
   const REGIONS = ['Africa', 'Americas', 'Asia', 'Europe', 'Oceania'];
   const regions = REGIONS.map((r) => ({ name: r, items: takeOrder.filter((o) => o.region === r) }));
+  // the ring on the first screen (hero.js) holds the objects in this same order
+  window.archiveRegions = regions.map((r) => ({ name: r.name, nos: r.items.map((o) => o.no) }));
 
   // each object's status, also read by the first screen (hero.js), so it is fetched once
   let status = {};
@@ -113,7 +116,7 @@
     <div class="group" style="--n: ${r.items.length}">
       <h4 class="group__name">${r.name}</h4>
       <ul>${r.items.map((o) => `
-        <li><a class="origin" href="${objHref(o)}" data-no="${o.no}"><span class="origin__place">${esc(o.place)}</span>${o.returned ? ` <span class="origin__back">back ${o.backYear}</span>` : ''} <span class="origin__no">${invNo(o.no)}</span><span class="visually-hidden">: ${esc(o.title)}, taken to ${esc(o.city)}</span></a></li>`).join('')}
+        <li><a class="origin" href="${objHref(o)}" data-no="${o.no}"><span class="origin__place">${esc(o.place)}</span>${o.returned ? ` <span class="origin__back">returned ${o.backYear}</span>` : ''} <span class="origin__no">${invNo(o.no)}</span><span class="visually-hidden">: ${esc(o.title)}, taken to ${esc(o.city)}</span></a></li>`).join('')}
       </ul>
     </div>`).join('');
 
@@ -125,7 +128,7 @@
         <span class="holder__ticks" aria-hidden="true">${c.items.map((o) => `<i data-no="${o.no}"></i>`).join('')}</span>
         <span class="holder__label"><span class="holder__name">${esc(c.name)}</span>${c.key === SEVERAL ? '' : `<span class="holder__count" aria-hidden="true"><span class="holder__n"></span><span class="holder__back">${backWords(n, c.back)}</span></span>`}</span>${c.key === SEVERAL ? '' : `<span class="visually-hidden">, ${countWords(n, c.back)}</span>`}
       </button>
-      <span id="held-${c.key}" hidden>${c.items.map((o) => `${invNo(o.no)} ${esc(o.title)}, from ${esc(o.place)}${o.returned ? `, back ${o.backYear}` : ''}`).join('; ')}</span>
+      <span id="held-${c.key}" hidden>${c.items.map((o) => `${invNo(o.no)} ${esc(o.title)}, from ${esc(o.place)}${o.returned ? `, returned ${o.backYear}` : ''}`).join('; ')}</span>
     </li>`;
   }).join('');
 
@@ -145,7 +148,7 @@
       <ul>${c.items.map((o) => `
         <li><a href="${objHref(o)}">
           <span class="hlist__obj"><span class="hlist__title">${esc(o.title)}</span>, from ${esc(o.place)}</span>
-          <span class="hlist__meta mono">${invNo(o.no)}${o.returned ? ` <span class="hlist__back">back ${o.backYear}</span>` : ''}</span>
+          <span class="hlist__meta mono">${invNo(o.no)}${o.returned ? ` <span class="hlist__back">returned ${o.backYear}</span>` : ''}</span>
         </a></li>`).join('')}
       </ul>
     </section>`;
@@ -207,7 +210,7 @@
   const RSTEP = 0.32;  // between two returns
   const RDRAW = 0.8;   // one return
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const wide = window.matchMedia('(min-width: 960px)');
+  const wide = window.matchMedia('(min-width: 1000px)');
   let tl = null;
   let events = [];
   const shown = {}; // last state written to the DOM, so sync() only touches what changes
@@ -247,7 +250,7 @@
 
   // the rows follow the timeline: a place lights up when its object is taken; a city's block
   // fills one tick per arrival and the count goes up; on a return the tick empties, the city
-  // counts it as returned and "back <year>" appears by the place of origin
+  // counts it as returned and "returned <year>" appears by the place of origin
   function sync() {
     const t = tl ? tl.time() : Infinity;
     const done = !tl || tl.progress() === 1;
@@ -352,10 +355,11 @@
   });
 
   // ---------- pointer and keyboard: highlight one object or one city ----------
-  // At rest one object is selected (001), so the first screen shows one route followed end to
-  // end, with its photo. Hover or focus replaces it; leaving brings it back.
+  // At rest one object is selected: the one in front of the ring above (001 until it turns), so
+  // the object named on the first screen is carried down into the routes, one route followed end
+  // to end, with its photo. Hover or focus replaces it; leaving brings it back.
 
-  const REST = { type: 'obj', no: 1 };
+  let rest = { type: 'obj', no: 1 };
   let hover = null;   // { type: 'obj', no } or { type: 'city', key }
   let pinned = null;  // a city chosen with a click / Enter stays highlighted
   let leaveTimer = 0;
@@ -385,7 +389,7 @@
 
   function render() {
     const active = hover || pinned;
-    const sel = active || REST;
+    const sel = active || rest;
     // other routes dim only while the visitor points at something
     section.classList.toggle('is-focus', !!active);
     const onNos = new Set();
@@ -429,7 +433,7 @@
     slot.innerHTML = `
       <p class="slot__meta mono"><span>${esc(c.label)}</span><span>${c.key === SEVERAL ? '' : countWords(n, c.back)}</span></p>
       <ol class="slot__list${n > 6 ? ' is-long' : ''}">${c.items.map((o) => `
-        <li><span class="mono">${invNo(o.no)}</span><span>${esc(o.title)}<span class="slot__from">${esc(o.place)}${o.returned ? `, <span class="mono">back ${o.backYear}</span>` : ''}</span></span></li>`).join('')}
+        <li><span class="mono">${invNo(o.no)}</span><span>${esc(o.title)}<span class="slot__from">${esc(o.place)}${o.returned ? `, <span class="mono">returned ${o.backYear}</span>` : ''}</span></span></li>`).join('')}
       </ol>`;
   }
 
@@ -467,6 +471,16 @@
       render();
     });
   }
+  // the ring turned: the panel follows, unless the visitor is pointing at something here
+  let restFrame = 0;
+  document.addEventListener('archive:front', (e) => {
+    const no = e.detail && e.detail.no;
+    if (!byNo[no] || rest.no === no) return;
+    rest = { type: 'obj', no };
+    if (hover || pinned) return;
+    cancelAnimationFrame(restFrame);
+    restFrame = requestAnimationFrame(render);
+  });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !(pinned || hover)) return;
     pinned = null;

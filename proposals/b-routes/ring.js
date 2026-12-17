@@ -1,13 +1,17 @@
-// Proposal B, first screen: the objects turning in a ring between the two lines of the title.
-// three.js r170 through the page's import map, as on the object page (viewer3d.js); hero.js
-// imports this module only after the page has painted.
+// Proposal B, first screen: the thirty objects turning in a ring between the two lines of the
+// title. three.js r170 through the page's import map, as on the object page (viewer3d.js);
+// hero.js imports this module only after the page has painted.
 //
-// "scans": the 3D scans of the objects themselves, in one matte material in the theme's ink
-//   colour, lit from one direction (as viewer3d.js and proposal A's scan.js), sized alike.
-// "photos": the thirty lead photos as flat plates, tinted in the shader the way the site's
-//   .duotone tints a photo (grey, then the ink colour's hue); full colour under the pointer.
-// No background, glow, fog or reflection: depth comes only from the ring's perspective and the
-// one light. Objects appear one by one as they arrive, the one in front first.
+// Each object is its lead photo (images/ring, 512px copies) on a flat plate, tinted in the shader
+// the way the site's .duotone tints a photo (grey, then the ink colour's hue), in its own colours
+// under the pointer. The plates stand on one hairline ellipse, the floor, each with a short tick
+// and its inventory number under it. They are grouped by the regions of the routes diagram below,
+// in the same order, with a gap between two regions. No background, glow, fog or reflection:
+// depth comes from the perspective, from the plates hiding the floor line and the numbers behind
+// them, and from one light direction.
+//
+// The ring fills the content width; the camera is raised as far as the height of the band allows
+// (8 to 22 degrees; about 20 on phones, where the band takes the ring's own proportions).
 //
 // The ring turns once every TURN seconds while hero.js lets it (not paused, no reduced motion,
 // the visitor has not taken over). Dragging turns it, with a little inertia, then it settles on
@@ -16,27 +20,34 @@
 // while nothing moves.
 import * as THREE from 'three';
 
-const TURN = 80;   // seconds for one full turn
-const FOV = 30;
-const DRACO = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/';
+const TURN = 80;      // seconds for one full turn
+const FOV = 20;       // narrow: the plates at the back stay legible next to the ones in front
+const R = 7.2;        // ring radius (world units)
+// every plate as tall as the tallest, or as wide as the widest: the widest that thirty plates
+// and the gaps between regions allow around the ring without touching
+const WMAX = 1.25;
+const HMAX = 1.6;
+const GAP = 0.9;      // between two regions, in plate spacings
+const ELEV = [8, 22]; // how far the camera may be raised (degrees)
+const NUM = { font: 10, tick: 6, gap: 3 }; // the numbers under the plates (CSS px)
 
-export function createRing(box, { variant, items, onFront, onSettle, onOpen, onTakeOver, onHover }) {
+const TAU = Math.PI * 2;
+
+export function createRing(box, { groups, onFront, onSettle, onOpen, onTakeOver, onHover }) {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const scans = variant === 'scans';
+  const items = groups.flatMap((g) => g.items);
   const N = items.length;
-  const STEP = (Math.PI * 2) / N;
-  const TAU = Math.PI * 2;
-  // ring radius and object size (world units): photos are plates of about the same area, the
-  // widest 1.3 wide, so thirty of them fit around the ring with a gap
-  const R = scans ? 3.2 : 6.7;
-  const FLOOR = scans ? -0.65 : -0.7;  // every object stands on the same level
-  const TALL = scans ? 1.3 : 1.4;      // the tallest object, for framing
-  // the camera looks down on the ring a little: enough to see it as a ring, little enough to
-  // keep the object in front large (the wide photo ring needs less)
-  const ELEV = THREE.MathUtils.degToRad(scans ? 14 : 10);
+  // each object's place on the ring: in order, with a gap after each region
+  const UNIT = TAU / (N + groups.length * GAP);
+  const angle = [];
+  let pos = 0;
+  for (const g of groups) {
+    for (let k = 0; k < g.items.length; k++) angle.push(pos++ * UNIT);
+    pos += GAP;
+  }
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, scans ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const canvas = renderer.domElement;
@@ -47,58 +58,100 @@ export function createRing(box, { variant, items, onFront, onSettle, onOpen, onT
   box.appendChild(canvas);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 1000);
   const ring = new THREE.Group();
   scene.add(ring);
-  // one slot per object, facing outwards; object i is in front when the ring has turned -i * STEP
+  // one slot per object on the floor (y = 0), facing outwards; object i is in front when the
+  // ring has turned -angle[i]
   const slots = items.map((item, i) => {
     const g = new THREE.Group();
-    const a = i * STEP;
-    g.position.set(R * Math.sin(a), 0, R * Math.cos(a));
-    g.rotation.y = a;
+    g.position.set(R * Math.sin(angle[i]), 0, R * Math.cos(angle[i]));
+    g.rotation.y = angle[i];
     g.visible = false;
     ring.add(g);
     return g;
   });
-  const pickables = []; // what the pointer can hit (plates, or an invisible box per scan)
+  const pickables = []; // the plates
 
   // ---------- colours from the site's tokens ----------
 
-  const rgb = (hex, fallback) => {
-    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim()) || /^#?([0-9a-f]{6})$/i.exec(fallback);
-    const n = parseInt(m[1], 16);
-    return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
-  };
-  const shared = {
-    tint: { value: new THREE.Vector3() },
-    lightDir: { value: new THREE.Vector3(-0.35, 0.3, 1).normalize() },
-  };
-  let material = null, fill = null, key = null;
-  if (scans) {
-    fill = new THREE.HemisphereLight(0xffffff, 0x222230, 0.9);
-    key = new THREE.DirectionalLight(0xffffff, 2.3);
-    key.position.set(-1.6, 2.2, 2.4);
-    scene.add(fill, key);
-    material = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0, side: THREE.DoubleSide });
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  // "#8E8CB8" or "rgba(183, 181, 228, 0.28)" -> [r, g, b, a] (0-1)
+  function parse(value, fallback) {
+    const hex = /^#([0-9a-f]{6})$/i.exec(value);
+    if (hex) { const n = parseInt(hex[1], 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, 1]; }
+    const m = value.match(/[\d.]+/g);
+    if (/^rgba?\(/.test(value) && m && m.length >= 3) return [m[0] / 255, m[1] / 255, m[2] / 255, m[3] !== undefined ? +m[3] : 1];
+    return fallback;
   }
+  const tint = { value: new THREE.Vector3() };
+  const lightDir = { value: new THREE.Vector3(-0.35, 0.3, 1).normalize() };
+  const ink = new THREE.Color();   // --fg: the number of the object in front
+  const muted = new THREE.Color(); // --fg-muted: the other numbers
+  const floorMat = new THREE.LineBasicMaterial({ transparent: true, depthWrite: false });
   let dirty = true;
   function themeColours() {
-    const css = getComputedStyle(document.documentElement);
-    const light = document.documentElement.dataset.theme === 'light';
-    const fg = css.getPropertyValue('--fg').trim() || '#b7b5e4';
-    if (scans) {
-      material.color.set(fg);
-      fill.intensity = light ? 1.4 : 0.9;
-      key.intensity = light ? 1.7 : 2.3;
-    } else {
-      shared.tint.value.fromArray(rgb(fg, 'b7b5e4'));
-    }
+    const fg = parse(css('--fg'), [0.718, 0.71, 0.894, 1]);
+    tint.value.set(fg[0], fg[1], fg[2]); // the shader works on sRGB values, as CSS does
+    ink.setRGB(fg[0], fg[1], fg[2], THREE.SRGBColorSpace);
+    const m = parse(css('--fg-muted'), [0.557, 0.549, 0.722, 1]);
+    muted.setRGB(m[0], m[1], m[2], THREE.SRGBColorSpace);
+    const rule = parse(css('--rule'), [0.718, 0.71, 0.894, 0.28]);
+    floorMat.color.setRGB(rule[0], rule[1], rule[2], THREE.SRGBColorSpace);
+    // a GL line is one device pixel wide: on a 2x screen it gets the weight of a CSS hairline back
+    floorMat.opacity = Math.min(1, rule[3] * renderer.getPixelRatio());
+    numbers.forEach((s, i) => s.material.color.copy(i === front ? ink : muted));
     dirty = true;
   }
-  themeColours();
-  document.addEventListener('themechange', themeColours); // site.js dispatches it on document
 
-  // ---------- photos: plates tinted like .duotone ----------
+  // ---------- the floor: one hairline ellipse, hidden where a plate stands in front of it ----------
+
+  {
+    const pts = [];
+    for (let k = 0; k < 256; k++) { const t = (k / 256) * TAU; pts.push(new THREE.Vector3(R * Math.sin(t), 0, R * Math.cos(t))); }
+    scene.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), floorMat));
+  }
+
+  // ---------- the numbers: a tick and the inventory number under each plate ----------
+  // Drawn into small textures in the page's mono font, shown at the same size on screen whatever
+  // their distance (sizeAttenuation off), and hidden by any plate in front of them. Where the ring
+  // bends away at its sides (and all round the back on a phone) two numbers would overlap: the
+  // one nearer the front is shown and the other fades out until there is room for it again.
+
+  const numbers = [];
+  const shown = []; // each number's opacity: 1 shown, 0 hidden
+  const target = [];
+  let numW = 24, numH = NUM.tick + NUM.gap + NUM.font * 1.25; // CSS px, measured below
+  function makeNumbers() {
+    const scale = Math.max(2, Math.ceil(window.devicePixelRatio || 1)); // texture pixels per CSS px
+    const font = `400 ${NUM.font * scale}px ${css('--font-mono') || 'monospace'}`;
+    const probe = document.createElement('canvas').getContext('2d');
+    probe.font = font;
+    numW = Math.ceil(probe.measureText('000').width / scale) + 2;
+    numH = Math.ceil(NUM.tick + NUM.gap + NUM.font * 1.25);
+    items.forEach((item, i) => {
+      const c = document.createElement('canvas');
+      c.width = numW * scale;
+      c.height = numH * scale;
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff';
+      g.globalAlpha = 0.5; // the tick about as light as the floor line; the number in full
+      g.fillRect(Math.round(c.width / 2 - scale / 2), 0, scale, NUM.tick * scale);
+      g.globalAlpha = 1;
+      g.font = font;
+      g.textAlign = 'center';
+      g.textBaseline = 'top';
+      g.fillText(item.label, c.width / 2, (NUM.tick + NUM.gap) * scale);
+      const map = new THREE.CanvasTexture(c);
+      map.colorSpace = THREE.SRGBColorSpace;
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: i === front ? ink : muted, sizeAttenuation: false, depthWrite: false }));
+      s.center.set(0.5, 1); // hangs from the floor, right under the plate
+      slots[i].add(s);
+      numbers[i] = s;
+    });
+  }
+
+  // ---------- the plates: photos tinted like .duotone ----------
 
   const plate = new THREE.PlaneGeometry(1, 1);
   const vertexShader = /* glsl */`
@@ -140,109 +193,29 @@ export function createRing(box, { variant, items, onFront, onSettle, onOpen, onT
       gl_FragColor = vec4(col * shade, 1.0);
     }`;
 
-  const AREA = 0.95, WMAX = 1.3, HMAX = TALL;
-  const MAXPX = 512; // the plates are drawn small: a 512px copy is enough and keeps GPU memory low
   async function loadPhoto(i) {
     const img = new Image();
     img.decoding = 'async';
     img.src = items[i].src;
     await img.decode();
-    const k = Math.min(1, MAXPX / Math.max(img.naturalWidth, img.naturalHeight));
-    const c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(img.naturalWidth * k));
-    c.height = Math.max(1, Math.round(img.naturalHeight * k));
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    const map = new THREE.CanvasTexture(c);
+    const map = new THREE.Texture(img);
     map.colorSpace = THREE.NoColorSpace; // the tint is worked out on the sRGB values, as CSS does
     map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    map.needsUpdate = true;
     const aspect = img.naturalWidth / img.naturalHeight;
-    let w = Math.sqrt(AREA * aspect), h = Math.sqrt(AREA / aspect);
-    if (h > HMAX) { h = HMAX; w = h * aspect; }
-    if (w > WMAX) { w = WMAX; h = w / aspect; }
+    const w = Math.min(WMAX, HMAX * aspect), h = w / aspect;
     const mesh = new THREE.Mesh(plate, new THREE.ShaderMaterial({
-      uniforms: { map: { value: map }, tint: shared.tint, lightDir: shared.lightDir, reveal: { value: 0 } },
+      uniforms: { map: { value: map }, tint, lightDir, reveal: { value: 0 } },
       vertexShader,
       fragmentShader,
       side: THREE.DoubleSide,
     }));
     mesh.scale.set(w, h, 1);
-    mesh.position.y = FLOOR + h / 2;
+    mesh.position.y = h / 2;
     mesh.userData.index = i;
     slots[i].add(mesh);
     pickables.push(mesh);
     appear(i);
-  }
-
-  // ---------- scans: as viewer3d.js, without colour, rim light or zoom ----------
-
-  // stand flat scans up and face them outwards, then size them alike (as viewer3d.js)
-  function fit(object, entry = {}) {
-    object.updateMatrixWorld(true);
-    const sum = new THREE.Vector3();
-    let area = 0;
-    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e = new THREE.Vector3();
-    object.traverse((o) => {
-      if (!o.isMesh) return;
-      const pos = o.geometry.attributes.position, idx = o.geometry.index;
-      const count = idx ? idx.count : pos.count;
-      const step = Math.max(3, Math.floor(count / 60000) * 3);
-      for (let i = 0; i + 2 < count; i += step) {
-        const i0 = idx ? idx.getX(i) : i, i1 = idx ? idx.getX(i + 1) : i + 1, i2 = idx ? idx.getX(i + 2) : i + 2;
-        a.fromBufferAttribute(pos, i0).applyMatrix4(o.matrixWorld);
-        b.fromBufferAttribute(pos, i1).applyMatrix4(o.matrixWorld);
-        c.fromBufferAttribute(pos, i2).applyMatrix4(o.matrixWorld);
-        n.subVectors(c, b).cross(e.copy(a).sub(b));
-        area += n.length();
-        sum.add(n);
-      }
-    });
-    if (area > 0 && sum.length() > 0.25 * area) {
-      object.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(sum.normalize(), new THREE.Vector3(0, 0, 1)));
-    } else {
-      const size = new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3());
-      if (size.y < 0.45 * Math.min(size.x, size.z)) object.rotation.x -= Math.PI / 2;
-      else if (size.x < 0.45 * Math.min(size.y, size.z)) object.rotation.y += Math.PI / 2;
-    }
-    if (entry.yaw) object.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(entry.yaw)));
-    if (entry.roll) object.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), THREE.MathUtils.degToRad(entry.roll)));
-    object.updateMatrixWorld(true);
-    const size = new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3());
-    object.scale.setScalar(TALL / Math.max(size.x, size.y, size.z * 1.4));
-    object.updateMatrixWorld(true);
-    const box3 = new THREE.Box3().setFromObject(object);
-    const centre = box3.getCenter(new THREE.Vector3());
-    object.position.sub(centre);
-    object.position.y += FLOOR + (box3.max.y - box3.min.y) / 2; // stand on the common level
-    object.updateMatrixWorld(true);
-  }
-
-  async function loadScans(order) {
-    const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([
-      import('three/addons/loaders/GLTFLoader.js'),
-      import('three/addons/loaders/DRACOLoader.js'),
-    ]);
-    const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO));
-    order.forEach((i) => {
-      loader.loadAsync(items[i].src).then((gltf) => {
-        const object = gltf.scene;
-        object.traverse((o) => {
-          if (!o.isMesh) return;
-          [o.material].flat().forEach((m) => m?.dispose?.()); // the scan's own material is not shown
-          o.material = material;
-          if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
-        });
-        fit(object, items[i].entry);
-        // an invisible box for the pointer, so picking never tests the scan's triangles
-        const bounds = new THREE.Box3().setFromObject(object);
-        const hit = new THREE.Mesh(new THREE.BoxGeometry(...bounds.getSize(new THREE.Vector3()).toArray()), new THREE.MeshBasicMaterial());
-        hit.position.copy(bounds.getCenter(new THREE.Vector3()));
-        hit.visible = false;
-        hit.userData.index = i;
-        slots[i].add(object, hit);
-        pickables.push(hit);
-        appear(i);
-      }).catch((err) => console.warn('A 3D scan could not be loaded', items[i].src, err));
-    });
   }
 
   // the one in front first, then outwards on both sides
@@ -255,20 +228,58 @@ export function createRing(box, { variant, items, onFront, onSettle, onOpen, onT
     return order;
   }
 
-  // an object that arrives grows from 92% to full size (it has visibly arrived); at once with
+  // a photo that arrives grows from 92% to full size (it has visibly arrived); at once with
   // reduced motion
   const growing = new Map();
+  const easeOut = (x) => 1 - Math.pow(1 - x, 3);
   function appear(i) {
     slots[i].visible = true;
+    place(false); // a new plate can hide a number behind it
     if (reduce.matches) { dirty = true; return; }
     slots[i].scale.setScalar(0.92);
     growing.set(i, performance.now());
     dirty = true;
   }
 
-  // ---------- framing: the object in front about half as tall as the band ----------
+  // ---------- framing: the ring as wide as the box, the camera as high as the box allows ----------
 
-  const v = new THREE.Vector3();
+  const P = new THREE.Vector3();
+  const T = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+  const REACH = Math.hypot(R, WMAX / 2); // the farthest a plate reaches from the centre
+  const ANGLES = 48;
+  function aim(E, D) {
+    camera.position.set(0, HMAX / 2 + D * Math.sin(E), D * Math.cos(E));
+    camera.lookAt(0, HMAX / 2, 0);
+    camera.updateMatrixWorld();
+  }
+  // the ring on screen, in px from the middle of the box (y down): half its width, its top
+  // (the tallest plate at the back) and its bottom (the number under the plate in front)
+  function extent(E, D, w, h) {
+    aim(E, D);
+    let x = 0, top = Infinity, bottom = -Infinity;
+    for (let k = 0; k < ANGLES; k++) {
+      const s = Math.sin((k / ANGLES) * TAU), c = Math.cos((k / ANGLES) * TAU);
+      for (const y of [0, HMAX]) {
+        P.set(REACH * s, y, REACH * c).project(camera);
+        x = Math.max(x, Math.abs(P.x) * w / 2);
+        top = Math.min(top, -P.y * h / 2);
+        bottom = Math.max(bottom, -P.y * h / 2);
+      }
+      P.set(R * s, 0, R * c).project(camera);
+      x = Math.max(x, Math.abs(P.x) * w / 2 + numW / 2);
+      bottom = Math.max(bottom, -P.y * h / 2 + numH);
+    }
+    return { x, top, bottom, span: bottom - top };
+  }
+  // the nearest camera distance at which the ring is no wider than the box
+  function fitWidth(E, w, h) {
+    let lo = R + 1, hi = 400;
+    for (let k = 0; k < 26; k++) {
+      const mid = (lo + hi) / 2;
+      if (extent(E, mid, w, h).x * 2 <= w - 2) hi = mid; else lo = mid;
+    }
+    return hi;
+  }
   let pxPerUnit = 100; // on screen, at the object in front (for dragging)
   function frame() {
     const { width: w, height: h } = box.getBoundingClientRect();
@@ -276,31 +287,103 @@ export function createRing(box, { variant, items, onFront, onSettle, onOpen, onT
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.clearViewOffset();
-    const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    const share = w / h < 1.2 ? 0.46 : 0.56;
-    let d = TALL / (2 * share * t); // camera to the object in front
-    let lo = 0, hi = 0;
-    for (let k = 0; k < 4; k++) {
-      const z = R + d;
-      camera.position.set(0, z * Math.tan(ELEV), z);
-      camera.lookAt(0, 0, 0);
-      camera.updateProjectionMatrix();
-      camera.updateMatrixWorld();
-      lo = v.set(0, FLOOR, R).project(camera).y;        // foot of the object in front
-      hi = v.set(0, FLOOR + TALL, -R).project(camera).y; // top of the object at the back
-      const span = (hi - lo) / 2;                        // share of the band height used
-      if (span <= 0.92) break;
-      d *= 1 + (span - 0.92) * 1.6;                      // too tall: step back and try again
-    }
-    // centre the ring in the band (a shift of the view, the perspective stays the same)
-    const mid = (hi + lo) / 2;
-    camera.setViewOffset(w, h, 0, -mid * h / 2, w, h);
     camera.updateProjectionMatrix();
-    pxPerUnit = h / (2 * d * t);
+    const rad = THREE.MathUtils.degToRad;
+    const room = h - 4;
+    // as high as the band allows, between the two limits
+    let lo = rad(ELEV[0]), hi = rad(ELEV[1]);
+    let E = lo, D = fitWidth(lo, w, h);
+    if (extent(hi, fitWidth(hi, w, h), w, h).span <= room) { E = hi; D = fitWidth(hi, w, h); }
+    else if (extent(lo, D, w, h).span <= room) {
+      for (let k = 0; k < 14; k++) {
+        const mid = (lo + hi) / 2;
+        if (extent(mid, fitWidth(mid, w, h), w, h).span <= room) lo = mid; else hi = mid;
+      }
+      E = lo;
+      D = fitWidth(E, w, h);
+    } else {
+      // even the lowest camera is too tall for the band: step back until it fits
+      let near = D, far = 400;
+      for (let k = 0; k < 26; k++) {
+        const mid = (near + far) / 2;
+        if (extent(E, mid, w, h).span <= room) far = mid; else near = mid;
+      }
+      D = far;
+    }
+    const { top, bottom } = extent(E, D, w, h); // also leaves the camera at E, D
+    P.set(0, 0, R).project(camera);
+    const x0 = P.x;
+    P.set(1, 0, R).project(camera);
+    pxPerUnit = (P.x - x0) * w / 2;
+    // centre the ring in the band (a shift of the view, the perspective stays the same)
+    camera.setViewOffset(w, h, 0, (top + bottom) / 2, w, h);
+    camera.updateProjectionMatrix();
+    // the numbers keep their size on screen
+    const k = (2 * T) / h;
+    numbers.forEach((s) => s.scale.set(numW * k, numH * k, 1));
+    view = { w, h };
+    place(true);
+    canvas.dataset.frame = JSON.stringify({ E: +THREE.MathUtils.radToDeg(E).toFixed(1), D: +D.toFixed(1), w, h, top: Math.round(top), bottom: Math.round(bottom), ppu: +pxPerUnit.toFixed(1) }); // TEMP
     dirty = true;
   }
-  new ResizeObserver(frame).observe(box);
-  frame();
+
+  // which numbers have room: nearest the front first (a number already shown keeps its place
+  // against a newer one, so the back row does not flicker as the ring turns), then each one that
+  // does not overlap a number already placed, in px on screen (the text only: ticks may come
+  // close). A number partly behind a plate is not shown at all, rather than cut.
+  let view = { w: 1, h: 1 };
+  const byFacing = [];
+  const boxes = [];
+  const Q = new THREE.Vector3();
+  const C = new THREE.Vector2();
+  function hidden(x, y, depth) { // is the point (NDC) behind a plate nearer than depth?
+    C.set(x, y);
+    raycaster.setFromCamera(C, camera);
+    const hit = raycaster.intersectObjects(pickables, false)[0];
+    return !!hit && hit.distance < depth;
+  }
+  function place(now) {
+    if (!numbers.length) return;
+    camera.updateMatrixWorld();
+    ring.updateMatrixWorld();
+    const rank = (i) => Math.cos(angle[i] + phi) + (target[i] ? 0.25 : 0); // 1 in front, -1 at the back
+    byFacing.length = 0;
+    for (let i = 0; i < N; i++) byFacing.push(i);
+    byFacing.sort((a, b) => rank(b) - rank(a));
+    boxes.length = 0;
+    const toNdc = (px, size) => (px * 2) / size;
+    for (const i of byFacing) {
+      const a = angle[i] + phi;
+      Q.set(R * Math.sin(a), 0, R * Math.cos(a));
+      const depth = Q.distanceTo(camera.position);
+      P.copy(Q).project(camera);
+      const x = P.x * view.w / 2, y = -P.y * view.h / 2 + NUM.tick + NUM.gap;
+      const l = x - numW / 2 - 2, r = x + numW / 2 + 2, t = y - 1, b = y + NUM.font * 1.25 + 1;
+      let free = boxes.every((q) => r <= q[0] || l >= q[2] || b <= q[1] || t >= q[3]);
+      if (free && slots[i].visible) {
+        const ym = -toNdc(y + NUM.font * 0.6, view.h);
+        free = ![l + 3, x, r - 3].some((px) => hidden(toNdc(px, view.w), ym, depth));
+      }
+      target[i] = free ? 1 : 0;
+      if (free) boxes.push([l, t, r, b]);
+      if (now || reduce.matches) shown[i] = target[i];
+    }
+    numbers.forEach((s, i) => { s.material.opacity = shown[i]; s.visible = shown[i] > 0.01; });
+    dirty = true;
+  }
+  // fading in and out (150ms or so); at once with reduced motion
+  function fadeNumbers(dt) {
+    let busy = false;
+    numbers.forEach((s, i) => {
+      if (shown[i] === target[i]) return;
+      const v = shown[i] + (target[i] - shown[i]) * (1 - Math.exp(-dt * 18));
+      shown[i] = Math.abs(v - target[i]) < 0.02 ? target[i] : v;
+      s.material.opacity = shown[i];
+      s.visible = shown[i] > 0.01;
+      busy = true;
+    });
+    if (busy) dirty = true;
+  }
 
   // ---------- turning ----------
 
@@ -313,11 +396,20 @@ export function createRing(box, { variant, items, onFront, onSettle, onOpen, onT
   let coasting = false;
   let front = 0;
   const mod = (i) => ((i % N) + N) % N;
-  const frontOf = (p) => mod(Math.round(-p / STEP));
+  const wrap = (a) => ((a % TAU) + TAU) % TAU;
+  // the object nearest the front for a turn p
+  function frontOf(p) {
+    const at = wrap(-p);
+    let best = 0, gap = Infinity;
+    for (let i = 0; i < N; i++) {
+      const d = Math.abs(wrap(angle[i] - at + Math.PI) - Math.PI);
+      if (d < gap) { gap = d; best = i; }
+    }
+    return best;
+  }
   // the turn that brings object i to the front, nearest to the current one
-  const turnFor = (i, from) => { const base = -i * STEP; return base + Math.round((from - base) / TAU) * TAU; };
+  const turnFor = (i, from) => { const base = -angle[i]; return base + Math.round((from - base) / TAU) * TAU; };
   const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-  const easeOut = (x) => 1 - Math.pow(1 - x, 3);
 
   function takeOver() {
     if (!auto) return;
@@ -325,6 +417,8 @@ export function createRing(box, { variant, items, onFront, onSettle, onOpen, onT
     onTakeOver?.();
   }
 
+  let moved = false;
+  let settleCall = null;
   function goTo(i, { user = false, animate = true, dur = 700, ease = easeInOut } = {}) {
     i = mod(i);
     const to = turnFor(i, tween ? tween.to : phi);
@@ -356,8 +450,6 @@ export function createRing(box, { variant, items, onFront, onSettle, onOpen, onT
     return hit ? hit.object.userData.index : null;
   }
 
-  let moved = false;
-  let settleCall = null;
   let hovered = null;
   let pointer = null; // the mouse over the canvas, so the object under it is found again as the ring turns
   function setHover(i) {
@@ -369,7 +461,7 @@ export function createRing(box, { variant, items, onFront, onSettle, onOpen, onT
 
   canvas.addEventListener('pointerdown', (e) => {
     if (drag || (e.pointerType === 'mouse' && e.button !== 0)) return; // one pointer at a time
-    if (tween) { tween = null; }
+    tween = null;
     coasting = false;
     drag = { id: e.pointerId, x0: e.clientX, phi0: phi, moved: false, samples: [[e.timeStamp, e.clientX]] };
   });
@@ -410,7 +502,7 @@ export function createRing(box, { variant, items, onFront, onSettle, onOpen, onT
     const dt = (e.timeStamp - t0) / 1000;
     vel = !cancelled && dt > 0.01 ? ((e.clientX - x0) / dt) / (R * pxPerUnit) : 0;
     vel = THREE.MathUtils.clamp(vel, -2.5, 2.5); // rad/s
-    if (reduce.matches || Math.abs(vel) < 0.6 * STEP) settle();
+    if (reduce.matches || Math.abs(vel) < 0.6 * UNIT) settle();
     else coasting = true;
   }
   canvas.addEventListener('pointerup', (e) => release(e, false));
@@ -437,9 +529,9 @@ export function createRing(box, { variant, items, onFront, onSettle, onOpen, onT
       phi += vel * dt;
       vel *= Math.exp(-4.5 * dt);
       moved = true;
-      if (Math.abs(vel) < 0.6 * STEP) { coasting = false; settle(); }
+      if (Math.abs(vel) < 0.6 * UNIT) { coasting = false; settle(); }
     } else if (auto) {
-      phi -= SPEED * dt; // the next object (in inventory order) comes in from the right
+      phi -= SPEED * dt; // the next object (in the routes' order) comes in from the right
       moved = true;
     }
     if (growing.size) {
@@ -450,24 +542,30 @@ export function createRing(box, { variant, items, onFront, onSettle, onOpen, onT
       }
       dirty = true;
     }
-    if (!scans) {
-      // the photo under the pointer shows its own colours, as .duotone does on hover
-      for (const m of pickables) {
-        const target = m.userData.index === hovered ? 1 : 0;
-        const u = m.material.uniforms.reveal;
-        if (Math.abs(u.value - target) > 0.002) { u.value += (target - u.value) * (1 - Math.exp(-dt * 9)); dirty = true; }
-        else if (u.value !== target) { u.value = target; dirty = true; }
-      }
+    // the photo under the pointer shows its own colours, as .duotone does on hover
+    for (const m of pickables) {
+      const target = m.userData.index === hovered ? 1 : 0;
+      const u = m.material.uniforms.reveal;
+      if (Math.abs(u.value - target) > 0.002) { u.value += (target - u.value) * (1 - Math.exp(-dt * 9)); dirty = true; }
+      else if (u.value !== target) { u.value = target; dirty = true; }
     }
     if (moved) {
       moved = false;
       ring.rotation.y = phi;
+      place(false);
       if (pointer && !drag) { ring.updateMatrixWorld(); setHover(hitAt(pointer)); }
       const f = frontOf(phi);
-      if (f !== front) { front = f; onFront?.(f); }
+      if (f !== front) {
+        // the number under the object in front is in the ink colour, like the caption
+        numbers[front]?.material.color.copy(muted);
+        numbers[f]?.material.color.copy(ink);
+        front = f;
+        onFront?.(f);
+      }
       dirty = true;
     }
     if (settleCall !== null) { const i = settleCall; settleCall = null; onSettle?.(i); }
+    fadeNumbers(dt);
     if (dirty) {
       dirty = false;
       renderer.render(scene, camera);
@@ -484,19 +582,24 @@ export function createRing(box, { variant, items, onFront, onSettle, onOpen, onT
     if (on) { last = performance.now(); dirty = true; renderer.setAnimationLoop(tick); }
     else renderer.setAnimationLoop(null);
   }
-  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; loop(); }).observe(box);
-  document.addEventListener('visibilitychange', () => { pageShown = !document.hidden; loop(); });
 
-  // ---------- load ----------
+  // ---------- start ----------
 
   function start(from) {
     phi = turnFor(from, 0);
     front = mod(from);
     moved = true;
-    const order = loadOrder(front);
-    if (scans) loadScans(order);
-    else {
+    const fonts = document.fonts ? document.fonts.load(`${NUM.font}px ${css('--font-mono') || 'monospace'}`).catch(() => {}) : Promise.resolve();
+    fonts.then(() => {
+      makeNumbers();
+      themeColours();
+      document.addEventListener('themechange', themeColours); // site.js dispatches it on document
+      new ResizeObserver(frame).observe(box);
+      frame();
+      new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; loop(); }).observe(box);
+      document.addEventListener('visibilitychange', () => { pageShown = !document.hidden; loop(); });
       // four photos at a time, so the ones in front arrive first
+      const order = loadOrder(front);
       let next = 0;
       const pump = () => {
         if (next >= order.length) return;
@@ -504,27 +607,16 @@ export function createRing(box, { variant, items, onFront, onSettle, onOpen, onT
         loadPhoto(i).catch((err) => console.warn('A photo could not be loaded', items[i].src, err)).finally(pump);
       };
       for (let k = 0; k < 4; k++) pump();
-    }
+    });
   }
 
   return {
     start,
     step(dir) { goTo((tween ? tween.aim : front) + dir, { user: true }); },
-    goTo(i, opts) { goTo(i, { user: true, ...opts }); },
     setAuto(on) {
       auto = !!on && !reduce.matches;
       if (auto) coasting = false;
       last = performance.now();
     },
-    get front() { return front; },
-    // for checks: where object i is on the page (the middle of what the pointer can hit)
-    where(i) {
-      const m = pickables.find((p) => p.userData.index === i);
-      if (!m) return null;
-      const c = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()).project(camera);
-      const r = canvas.getBoundingClientRect();
-      return { x: r.left + (c.x + 1) / 2 * r.width, y: r.top + (1 - c.y) / 2 * r.height };
-    },
-    debug: () => ({ phi, front, auto, running, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, textures: renderer.info.memory.textures, loaded: slots.filter((s) => s.visible).length }),
   };
 }

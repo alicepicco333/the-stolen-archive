@@ -16,8 +16,7 @@
     <script type="importmap">
     {
         "imports": {
-            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
         }
     }
     </script>
@@ -51,10 +50,8 @@
 
     <main id="main">
 
-        <!-- FIRST SCREEN: the title, with the objects turning in a ring between its two lines.
-             ?hero=scans (default on wider screens): the seven 3D scans of the objects themselves;
-             ?hero=photos (default on phones): the thirty lead photos. The caption names the object
-             in front and links to it; the ring itself (hero.js, ring.js) is hidden from assistive
+        <!-- FIRST SCREEN: the title, with the thirty objects (their lead photos) turning in a ring
+             between its two lines. The caption names the object in front and links to it; the ring itself (hero.js, ring.js) is hidden from assistive
              technology, the routes below are the list of all objects. The caption starts on 001
              so the first paint already holds the real text. -->
         <section class="hero-b grid" aria-labelledby="hero-title">
@@ -62,12 +59,14 @@
             <p class="hero-b__lead">A virtual exhibition of thirty cultural objects removed from their places of origin, most of them during colonial history.</p>
             <div class="hero-b__ring" id="hero-ring" aria-hidden="true"></div>
             <div class="hero-b__now">
-                <a class="hero-b__link" id="hero-link" href="../../Object-page.html?no=1">
-                    <span class="hero-b__no mono">001</span>
-                    <span class="hero-b__name">Benin Bronzes</span>
-                    <span class="hero-b__route">Benin City <span aria-hidden="true">&gt;</span><span class="visually-hidden">, taken to</span> London</span>
-                    <span class="hero-b__status mono">Contested</span>
-                </a>
+                <div class="hero-b__cap">
+                    <a class="hero-b__link" id="hero-link" href="../../Object-page.html?no=1">
+                        <span class="hero-b__no mono">001</span>
+                        <span class="hero-b__name">Benin Bronzes</span>
+                        <span class="hero-b__route">Benin City <span aria-hidden="true">&gt;</span><span class="visually-hidden">, taken to</span> London</span>
+                        <span class="hero-b__status mono">Contested</span>
+                    </a>
+                </div>
                 <div class="hero-b__controls">
                     <button class="hero-b__btn" type="button" data-step="-1" aria-label="Previous object"><span aria-hidden="true">&larr;</span></button>
                     <button class="hero-b__btn" type="button" data-step="1" aria-label="Next object"><span aria-hidden="true">&rarr;</span></button>

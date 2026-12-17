@@ -1,7 +1,7 @@
 /* Home proposal B, "Routes". Layout only: colours, fonts and components come from site.css.
-   First screen: the title at the site's hero scale, its two lines around a ring of the objects
-   (hero.js, ring.js), the lead, and a caption naming the object in front.
-   Below: the routes (960px and wider: a panel with the slot, and the diagram places of origin |
+   First screen: the title at the site's hero scale, its two lines around a ring of the thirty
+   objects (hero.js, ring.js), the lead, and a caption naming the object in front.
+   Below: the routes (1000px and wider: a panel with the slot, and the diagram places of origin |
    curves | holding cities; narrower: the same routes as a list by city). */
 
 /* ---------- the first screen ---------- */
@@ -41,14 +41,16 @@
     line-height: 1.4;
 }
 
-/* the ring: a flat band from edge to edge of the window, nothing behind it but the page */
-.hero-b__ring { grid-column: 1 / -1; grid-row: 2; position: relative; min-height: 0; margin-inline: calc(50% - 50vw); }
+/* the ring: a band as wide as the content, nothing behind it but the page (ring.js fits the ring
+   to its width and raises the camera as far as its height allows) */
+.hero-b__ring { grid-column: 1 / -1; grid-row: 2; position: relative; min-height: 0; }
 .hero-b__canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; }
 .hero-b__canvas.is-dragging { cursor: grabbing; }
 .hero-b.is-flat .hero-b__ring { visibility: hidden; }
 
-/* the caption: the object in front. Its height is fixed (two lines for the longest titles), so
-   the ring never changes size when the caption changes. */
+/* the caption: the object in front. Its room is fixed (two lines for the longest titles), so the
+   ring never changes size when the caption changes; the link itself is only as big as its text,
+   so its focus outline sits around the words. */
 .hero-b__now {
     grid-column: 7 / -1;
     grid-row: 3;
@@ -59,17 +61,17 @@
     gap: var(--gutter);
     min-width: 0;
 }
+.hero-b__cap { flex: 1 1 auto; min-width: 0; height: 6.9rem; display: flex; align-items: flex-end; }
 .hero-b__link {
-    flex: 1 1 auto;
     min-width: 0;
-    height: 6.9rem;
+    max-width: 100%;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas: "no status" "name name" "route route";
-    align-content: end;
     column-gap: 1rem;
     text-decoration: none;
 }
+.hero-b__link:focus-visible { border-radius: 0; outline-offset: 5px; }
 .hero-b__no, .hero-b__status { font-size: 0.75rem; line-height: 1.6; color: var(--fg-muted); text-transform: uppercase; }
 .hero-b__no { grid-area: no; }
 .hero-b__status { grid-area: status; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -117,17 +119,20 @@
         --title: clamp(3.25rem, min(17svh, calc((100vw - 2 * var(--margin)) / 5.3)), 15rem);
         height: auto;
         min-height: 0;
-        grid-template-rows: auto clamp(15rem, 40svh, 30rem) auto auto auto;
+        grid-template-rows: repeat(5, auto);
     }
+    /* the band takes the ring's own proportions (seen from about 20 degrees up), so there is no
+       empty room above or below it; at most half the screen tall */
+    .hero-b { container-type: inline-size; }
+    .hero-b__ring { height: min(50svh, calc(100cqw / 1.9)); }
     .hero-b__l1, .hero-b__l2 { grid-column: 1 / -1; }
     .hero-b__now { grid-column: 1 / -1; grid-row: 4; margin-top: 0.5rem; }
     .hero-b__lead { grid-column: 1 / -1; grid-row: 5; align-self: start; margin-top: 1.25rem; max-width: 36rem; font-size: 1.125rem; }
 }
 @media (max-width: 600px) {
-    .hero-b { grid-template-rows: auto clamp(14rem, 34svh, 24rem) auto auto auto; }
     .hero-b__lead { margin-top: 1rem; }
     .hero-b__now { flex-direction: column; align-items: stretch; gap: 0.5rem; }
-    .hero-b__link { height: 6.4rem; }
+    .hero-b__cap { height: 6.4rem; }
     .hero-b__name { font-size: 1.375rem; }
     .hero-b__controls { padding-bottom: 0; }
 }
@@ -389,7 +394,7 @@
 .hlist__back { margin-left: 0.6rem; color: var(--fg); }
 .hlist a:hover .hlist__title { color: var(--signal); }
 
-@media (min-width: 960px) {
+@media (min-width: 1000px) {
     /* the panel stays in view while the diagram scrolls past (one screen tall at most) */
     .routes__grid { align-items: start; }
     .routes__panel {
@@ -401,7 +406,13 @@
     .routes__diagram { grid-column: 4 / -1; }
     .hlist { display: none; }
 }
-@media (max-width: 959px) {
+/* narrow laptops: less room for the region names and the curves, so the longest rows
+   ("Beijing Ancient Observatory  returned 1902", "Paris 3, 2 since returned") still fit */
+@media (min-width: 1000px) and (max-width: 1199px) {
+    .routes__diagram { grid-template-columns: auto minmax(4rem, 1fr) max-content; }
+    .group ul { padding-left: 4.5rem; }
+}
+@media (max-width: 999px) {
     .routes { padding-block: 2rem 2.5rem; }
     .routes__panel, .hlist { grid-column: 1 / -1; }
     .routes__diagram, .routes__controls, .routes__slot { display: none !important; }
