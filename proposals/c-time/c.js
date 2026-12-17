@@ -66,7 +66,6 @@
       taken: '1204 and 1797',
       back: '1815, to Venice',
       backLong: 'Back in Venice from Paris in 1815; never returned to Constantinople.',
-      status: 'Kept in Venice',
       held: true,
     },
     // perspectives.json: central panels taken in 1794, wings bought by Prussia in 1821, the whole

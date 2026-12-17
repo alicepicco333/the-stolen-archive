@@ -64,10 +64,8 @@
   getJSON(`${ROOT}images/credits.json`).then((c) => { state.credits = c || {}; writeCredit(); });
 
   // ---------- the record ----------
-  // wording shown on this page only (perspectives.json stays as it is): the horses went back to
-  // Venice, not to Constantinople, so "returned" would mislead; the museum's full name has a dash
+  // wording shown on this page only (perspectives.json stays as it is): the museum's full name has a dash
   const SHOWN = {
-    27: { status: { kind: 'kept', label: 'Kept in Venice' }, note: 'Back in Venice from Paris in 1815; never returned to Constantinople.' },
     8: { holderVoice: 'Musée du quai Branly, Paris (until 2021)' },
   };
   const statusOf = (no) => (SHOWN[no] && SHOWN[no].status) || (state.persp[String(no)] || {}).status;

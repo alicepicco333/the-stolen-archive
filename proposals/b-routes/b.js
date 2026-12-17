@@ -48,11 +48,6 @@
     return m ? +m[0] : null;
   };
 
-  // 027: perspectives.json says "Returned to Venice 1815", which is the return from Paris; the
-  // horses are still in Venice and never went back to Constantinople
-  const STATUS_OVERRIDE = {
-    27: { label: 'Kept in Venice', kind: 'kept', note: 'Back in Venice from Paris in 1815; never returned to Constantinople.' },
-  };
 
   const SEVERAL = 'several';
   const placeKey = (to) => (to ? Object.keys(PLACES).find((k) => PLACES[k] === to) : SEVERAL);
@@ -103,7 +98,6 @@
     .then((d) => { status = d.objects || {}; render(); })
     .catch(() => {});
   function statusOf(o) {
-    if (STATUS_OVERRIDE[o.no]) return STATUS_OVERRIDE[o.no];
     const s = status[o.no] && status[o.no].status;
     return s ? { label: clean(s.label), kind: s.kind } : null;
   }
