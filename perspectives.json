@@ -1276,8 +1276,8 @@
     },
     "27": {
       "status": {
-        "kind": "returned",
-        "label": "Returned to Venice 1815",
+        "kind": "unclaimed",
+        "label": "No formal claim · back from Paris 1815",
         "text": "Napoleon's France returned the horses to Venice in December 1815. The earlier removal from Constantinople in 1204 has never been reversed, and no claim for it has been pursued.",
         "sources": [
           {
