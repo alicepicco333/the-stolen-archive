@@ -36,7 +36,7 @@
     });
   }
 
-  // Pause / Play for the moving routes on the world maps (home, atlas, object pages); the
+  // Pause / Play for the moving routes on the world maps (atlas, object pages); the
   // choice is kept for every page (theme.js applies it before the page paints)
   const routeButtons = document.querySelectorAll('[data-route-motion]');
   function showRouteMotion() {

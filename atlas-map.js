@@ -1,8 +1,8 @@
-// Leaflet "then → now" map used on the home page and the Atlas page:
+// Leaflet "then → now" map of the Atlas page:
 // one point per place of origin, one square per holding city, an arc between them.
 // Needs Leaflet and inventory.js.
-// Keyboard and screen reader users get the routes as a list (the Atlas list, linked from the
-// home page): the markers are not in the Tab order and the map's layers are hidden from
+// Keyboard and screen reader users get the routes as a list (the Atlas list, next to the map):
+// the markers are not in the Tab order and the map's layers are hidden from
 // assistive technology. The map itself (arrow keys pan, + and - zoom) and its zoom buttons
 // stay focusable.
 //
