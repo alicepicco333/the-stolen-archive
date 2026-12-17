@@ -1,10 +1,10 @@
 /* The Stolen Archive: design system ("The Inventory")
    Swiss base (12-column grid, flush-left type, numbering, hairlines)
-   + maximalist layer (oversized type, engravings, marquee, duotone images).
+   + maximalist layer (oversized type, duotone images).
 
    Contents
    1. Fonts and tokens     5. Header and footer
-   2. Base                 6. Home page
+   2. Base                 6. World map
    3. Layout               7. Object page
    4. Components           8. Other pages
                            9. Motion and preferences */
@@ -44,7 +44,6 @@
     --rule: rgba(183, 181, 228, 0.28);
     /* lines that carry meaning (progress track, outlined dots): at least 3:1 on --bg and --bg-raised */
     --rule-strong: color-mix(in srgb, var(--fg) 50%, transparent);
-    --art-opacity: 0.85;
 
     --font-display: 'Karrik', 'Helvetica Neue', Arial, sans-serif;
     --font-text: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
@@ -79,7 +78,6 @@
     --on-signal: #FFFFFF;
     --rule: rgba(74, 74, 116, 0.3);
     --rule-strong: color-mix(in srgb, var(--fg) 65%, transparent);
-    --art-opacity: 0.7;
 }
 
 /* ---------- 2. Base ---------- */
@@ -316,18 +314,6 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
 .duotone:hover img, a:focus-visible .duotone img { filter: none; transform: scale(1.03); }
 .duotone:hover::after, a:focus-visible .duotone::after { opacity: 0; }
 
-/* engraving drawn from the Parthenon SVGs, recoloured through a mask */
-.engraving {
-    background: var(--fg);
-    opacity: var(--art-opacity);
-    -webkit-mask: var(--art) center / contain no-repeat;
-    mask: var(--art) center / contain no-repeat;
-    pointer-events: none;
-}
-.engraving--1 { --art: url('partenone1.svg'); }
-.engraving--2 { --art: url('partenone2.svg'); }
-.engraving--3 { --art: url('partenone3.svg'); }
-
 /* outlined display numerals */
 .outline-num {
     font-family: var(--font-display);
@@ -336,33 +322,8 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
     line-height: 0.8;
 }
 
-/* marquee band */
-.marquee {
-    display: flex;
-    align-items: center;
-    border-block: 1px solid var(--rule);
-    overflow: hidden;
-    position: relative;
-}
-.marquee__track {
-    display: flex;
-    flex-shrink: 0;
-    gap: 3rem;
-    padding: 1.1rem 1.5rem;
-    white-space: nowrap;
-    animation: marquee 120s linear infinite;
-}
-.marquee.is-paused .marquee__track { animation-play-state: paused; }
-.marquee__item {
-    font-family: var(--font-display);
-    font-size: var(--step-2);
-    text-transform: uppercase;
-}
-.marquee__item:nth-child(even) { color: transparent; -webkit-text-stroke: 1px var(--fg); }
-.marquee__item .mono { color: var(--signal); -webkit-text-stroke: 0; margin-right: 0.8rem; vertical-align: middle; }
-.marquee__toggle { position: absolute; right: 0.75rem; z-index: 1; }
-/* Pause / Play: the moving list here, the moving routes on the world maps (.map-motion) */
-.marquee__toggle, .map-motion {
+/* Pause / Play for the moving routes on the world maps (site.js) */
+.map-motion {
     padding: 0.35rem 0.6rem;
     border: 1px solid var(--rule);
     background: var(--bg);
@@ -371,9 +332,8 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
     text-transform: uppercase;
     cursor: pointer;
 }
-@keyframes marquee { to { transform: translateX(-100%); } }
 
-/* tabs (eras, go deeper) */
+/* tabs (go deeper) */
 .tabs {
     display: flex;
     flex-wrap: wrap;
@@ -403,7 +363,7 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
     transform-origin: left;
     transition: transform 0.35s var(--ease);
 }
-/* selected tab (eras, go deeper) or pressed floor button (atlas floor switch) */
+/* selected tab (go deeper) or pressed floor button (atlas floor switch) */
 .tab:hover, .tab[aria-selected="true"], .tab[aria-pressed="true"] { color: var(--fg); }
 .tab[aria-selected="true"]::after, .tab[aria-pressed="true"]::after { transform: scaleX(1); }
 
@@ -574,157 +534,11 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
     .site-footer__col, .site-footer__col--wide { grid-column: 1 / -1; }
 }
 
-/* ---------- 6. Home page ---------- */
+/* ---------- 6. World map ---------- */
 
-/* hero: one linear read, top to bottom on the grid
-   meta line / title / rule / intro · facts · engraving */
-.hero {
-    /* the first screen holds the title and the photos: title, rule and intro take what they
-       need, the strip of objects fills the rest of the screen as its bottom band */
-    height: calc(100svh - var(--header-h));
-    min-height: 34rem;
-    padding-block: clamp(0.75rem, 2vh, 2rem) clamp(1rem, 2.5vh, 2rem);
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-    align-content: stretch;
-}
-.hero__meta {
-    grid-column: 1 / -1;
-    max-width: none;
-    margin: 0;
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    color: var(--fg-muted);
-    text-transform: uppercase;
-}
-.hero__title {
-    grid-column: 1 / -1;
-    align-self: end;
-    margin-block: clamp(0.5rem, 3vh, 3rem) clamp(0.75rem, 2.5vh, 2rem);
-    font-size: clamp(3.25rem, min(13.2vw, 17svh), 15rem); /* sized by width and height */
-    line-height: 0.8;
-    letter-spacing: -0.035em;
-    text-transform: uppercase;
-}
-.hero__title .line { display: block; overflow: hidden; padding-bottom: 0.04em; }
-.hero__title .line > span { display: block; }
-.hero__rule {
-    grid-column: 1 / -1;
-    height: 1px;
-    margin: 0 0 clamp(1rem, 2.5vh, 2.5rem);
-    border: 0;
-    background: var(--rule);
-}
-.hero__intro { grid-column: 1 / span 6; }
-.hero__intro p { font-size: var(--step-1); line-height: 1.45; margin-bottom: clamp(0.8rem, 2vh, 1.5rem); }
-.hero__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-.hero__facts {
-    grid-column: 8 / span 5;
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: var(--gutter);
-    margin: 0;
-    align-self: start;
-}
-.hero__facts div { display: flex; flex-direction: column-reverse; gap: 0.4rem; border-top: 1px solid var(--rule); padding-top: 0.8rem; }
-.hero__facts dt { font-family: var(--font-mono); font-size: var(--step--1); text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-muted); }
-.hero__facts dd { margin: 0; font-family: var(--font-display); font-size: var(--step-3); line-height: 0.9; }
-
-/* inventory strip: every object as a numbered, tinted tile */
-.hero__strip {
-    grid-column: 1 / -1;
-    display: grid;
-    /* 30 tiles in two rows of 15 */
-    grid-template-columns: repeat(15, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 1fr)); /* two rows that share the height left */
-    gap: 6px;
-    margin-top: clamp(1rem, 3vh, 3rem);
-    min-height: 0;
-    list-style: none;
-}
-.hero__strip li { display: flex; min-height: 0; }
-.hero__strip a { display: flex; flex-direction: column; flex: 1; min-height: 0; text-decoration: none; }
-.hero__strip .duotone { flex: 1 1 auto; min-height: 0; }
-.hero__strip .mono { display: block; margin-top: 0.4rem; color: var(--fg-muted); transition: color 0.2s ease; }
-.hero__strip a:hover .mono, .hero__strip a:focus-visible .mono { color: var(--signal); }
-.hero__strip a:hover .duotone img, .hero__strip a:focus-visible .duotone img { filter: none; transform: scale(1.06); }
-.hero__strip a:hover .duotone::after, .hero__strip a:focus-visible .duotone::after { opacity: 0; }
-.js .hero__strip li { opacity: 0; transform: translateY(16px); animation: strip-in 0.7s var(--ease) forwards; }
-.js .hero__strip li { animation-delay: calc(0.34s + var(--i, 0) * 0.025s); }
-@keyframes strip-in { to { opacity: 1; transform: none; } }
-@media (max-width: 800px) {
-    .hero { height: auto; min-height: 0; grid-template-rows: none; }
-    /* phones: title, intro, then one row of photos, then the facts */
-    .hero__strip { order: 1; }
-    .hero__facts { order: 2; margin-bottom: 0; }
-    .hero__strip .duotone { flex: none; aspect-ratio: 3 / 4; }
-    .hero__meta span + span { display: none; }
-    .hero__intro, .hero__facts { grid-column: 1 / -1; }
-    .hero__facts { grid-template-columns: repeat(2, 1fr); margin-top: 2rem; }
-    .hero__strip { grid-template-columns: none; grid-template-rows: auto; grid-auto-flow: column; grid-auto-columns: 88px; overflow-x: auto; padding-bottom: 0.5rem; }
-}
-
-/* eras */
-.eras__tabs { grid-column: 1 / -1; margin-bottom: clamp(1.25rem, 2.5vw, 2rem); }
-.eras__tabs .tab { font-size: var(--step-1); }
-.eras__tabs .tab small {
-    display: block;
-    margin-top: 0.3rem;
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.06em;
-    color: var(--fg-muted);
-}
-/* the text and the images share one panel of fixed height right under the tabs, so the
-   tabs, the images and the text fit one screen and switching eras does not move the page */
-.eras__body {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--gutter);
-    height: clamp(24rem, calc(100svh - var(--header-h) - 11rem), 36rem);
-}
-.eras__body:focus-visible { outline-offset: 8px; }
-/* the title at the top, the text set to end level with the images */
-.eras__text { grid-column: 1 / span 5; display: flex; flex-direction: column; justify-content: space-between; }
-.eras__text h3 { font-size: var(--step-2); text-transform: uppercase; margin-bottom: 1.1rem; }
-.eras__text h3 .mono { display: block; margin-top: 0.7rem; font-size: var(--step--1); color: var(--signal); letter-spacing: 0.08em; }
-.eras__text p { font-size: 1rem; line-height: 1.55; margin: 0; }
-/* the five tabs stay on one row; a long name wraps inside its own tab */
-.eras__tabs { flex-wrap: nowrap; }
-.eras__tabs .tab { flex: 1 1 0; min-width: 0; margin-right: 1rem; font-size: clamp(0.95rem, 0.6rem + 0.55vw, 1.2rem); line-height: 1.05; }
-.eras__tabs .tab:last-child { margin-right: 0; }
-.eras__images {
-    grid-column: 7 / span 6;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: minmax(0, 3fr) minmax(0, 1fr);
-    gap: 8px;
-    height: 100%;
-    min-height: 0;
-}
-.eras__images .duotone { min-height: 0; }
-.eras__images .duotone:first-child { grid-column: span 3; }
-.eras__swap { animation: era-in 0.35s var(--ease) both; }
-@keyframes era-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@media (max-width: 800px) {
-    .eras__tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 1.25rem; }
-    .eras__tabs .tab { flex: 0 0 auto; min-height: 44px; }
-    /* phones: the tabs, then the images, then the text */
-    .eras__body { display: flex; flex-direction: column; height: auto; }
-    .eras__images { order: -1; height: 40svh; margin-bottom: 1.5rem; }
-}
-
-/* atlas (then → now) */
-.atlas__text { grid-column: 1 / span 4; }
-.atlas__text .lead { font-size: var(--step-1); line-height: 1.45; }
-.atlas__text p { font-size: 1rem; color: var(--fg-muted); }
-.atlas__text .lead { color: var(--fg); }
-.atlas__map-wrap { grid-column: 5 / span 8; position: relative; display: flex; flex-direction: column; }
-/* split rule: the map fills its column, so the map column and the text end level */
-.atlas__text p:last-child { margin-bottom: 0; }
+/* the Leaflet map on the Atlas page (atlas-map.js); the moving arcs and their Pause / Play also
+   serve the maps on the object page */
 #atlas-map { isolation: isolate; } /* keeps Leaflet's pane z-indexes inside the map (under the header and the pop-up) */
-.atlas__map-wrap #atlas-map { flex: 1 1 auto; height: auto; min-height: clamp(360px, 30vw, 480px); }
 #atlas-map {
     height: clamp(420px, 44vw, 640px);
     background: var(--bg);
@@ -811,69 +625,9 @@ html::-webkit-scrollbar-track { background: var(--scroll-track); }
 /* Leaflet removes the outline of what it focuses with an inline style; the site's ring wins */
 .leaflet-container:focus-visible, .leaflet-control-zoom a:focus-visible { outline: 3px solid var(--signal) !important; outline-offset: 3px; }
 .leaflet-control-zoom a:focus-visible { position: relative; z-index: 1; outline-offset: 1px; }
-/* under the home map: the same routes as a list on the Atlas */
-.atlas__list-link { margin: 0.6rem 0 0; text-transform: uppercase; }
 /* a skip link inside the page: hidden until it has focus, then shown over the map's corner */
 .skip-link--local { position: absolute; z-index: 2; transform: none; opacity: 0; pointer-events: none; }
 .skip-link--local:focus { opacity: 1; pointer-events: auto; }
-@media (max-width: 800px) {
-    .atlas__text, .atlas__map-wrap { grid-column: 1 / -1; }
-    .atlas__map-wrap { margin-top: 2rem; }
-}
-
-/* tours list */
-.tour-rows { grid-column: 1 / -1; list-style: none; border-top: 1px solid var(--rule); }
-.tour-row { border-bottom: 1px solid var(--rule); }
-.tour-row a {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--gutter);
-    align-items: center;
-    padding-block: clamp(1.5rem, 3vw, 2.5rem);
-    text-decoration: none;
-    transition: background-color 0.3s ease, padding 0.4s var(--ease);
-}
-.tour-row .outline-num { grid-column: 1 / span 2; font-size: var(--step-4); transition: color 0.3s ease; }
-.tour-row h3 { grid-column: 3 / span 4; font-size: var(--step-2); text-transform: uppercase; }
-.tour-row p { grid-column: 7 / span 5; margin: 0; color: var(--fg-muted); font-size: 1rem; }
-.tour-row .arrow { grid-column: 12; justify-self: end; font-size: var(--step-2); transition: transform 0.3s var(--ease); }
-.tour-row a:hover { color: var(--fg); background: var(--bg-raised); padding-inline: 1rem; }
-.tour-row a:hover .outline-num { color: var(--signal); -webkit-text-stroke-color: var(--signal); }
-.tour-row a:hover .arrow { transform: translateX(-8px); color: var(--signal); }
-.tours__more { grid-column: 1 / -1; margin-top: 2rem; }
-@media (max-width: 800px) {
-    .tour-row a { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 0.6rem; }
-    .tour-row .outline-num { grid-column: 1 / span 1; }
-    .tour-row h3 { grid-column: 2 / span 3; }
-    .tour-row p { grid-column: 1 / -1; }
-    .tour-row .arrow { display: none; }
-}
-
-/* statement */
-.statement { position: relative; overflow: hidden; }
-.statement__text {
-    grid-column: 1 / span 8;
-    font-family: var(--font-display);
-    position: relative;
-    z-index: 1;
-    font-size: var(--step-3);
-    line-height: 1.02;
-    text-transform: uppercase;
-    margin-bottom: 2.5rem;
-}
-.statement__text em { font-style: normal; color: var(--signal); }
-.statement__body { grid-column: 1 / span 5; position: relative; z-index: 1; }
-.statement__art {
-    position: absolute;
-    right: -4%;
-    bottom: -12%;
-    width: min(48vw, 760px);
-    height: 90%;
-}
-@media (max-width: 800px) {
-    .statement__text, .statement__body { grid-column: 1 / -1; }
-    .statement__art { position: relative; width: 100%; height: 280px; right: 0; bottom: 0; grid-column: 1 / -1; margin-top: 2rem; }
-}
 
 /* ---------- 7. Object page ---------- */
 
@@ -1709,10 +1463,6 @@ a:focus-visible .floor-marker__hit { stroke: var(--signal); stroke-width: 3; }
 }
 .js [data-reveal].is-visible { opacity: 1; transform: none; }
 
-.js .hero__title .line > span { transform: translateY(105%); animation: rise 1.1s var(--ease) forwards; }
-.js .hero__title .line:nth-child(2) > span { animation-delay: 0.12s; }
-@keyframes rise { to { transform: none; } }
-
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -1720,17 +1470,13 @@ a:focus-visible .floor-marker__hit { stroke: var(--signal); stroke-width: 3; }
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
-    .marquee__track { animation: none !important; flex-wrap: wrap; white-space: normal; }
-    .marquee__toggle, .map-motion { display: none; }
+    .map-motion { display: none; }
     .js [data-reveal] { opacity: 1; transform: none; }
-    .js .hero__title .line > span { transform: none; }
-    .js .hero__strip li { opacity: 1; transform: none; }
 }
 
 @media (forced-colors: active) {
-    .engraving { background: CanvasText; }
     .duotone::after { display: none; }
-    .outline-num, .marquee__item:nth-child(even), .site-footer__word span { color: CanvasText; -webkit-text-stroke: 0; }
+    .outline-num, .site-footer__word span { color: CanvasText; -webkit-text-stroke: 0; }
     /* pressed and current states are background colours, which the system replaces: they keep
        the system's selection colours instead (checked with Chromium's emulation only) */
     .segmented button[aria-pressed="true"], .btn--small[aria-pressed="true"], .object-strip button[aria-current="true"] {
@@ -1773,14 +1519,10 @@ a:focus-visible .floor-marker__hit { stroke: var(--signal); stroke-width: 3; }
 }
 .object-key { margin: 1rem 0 0; font-size: 0.6875rem; line-height: 1.6; color: var(--fg-muted); }
 .object-key b { font-weight: 400; color: var(--fg); }
-.tour-row .outline-num, .tour-block__no { display: none; }
-.tour-row h3 { grid-column: 1 / span 6; }
+.tour-block__no { display: none; }
 .tour-block__head { grid-column: 1 / span 12; }
 .tour-block__text { grid-column: 1 / span 7; }
 .tour-block__strip { grid-column: 1 / -1; }
-@media (max-width: 800px) {
-    .tour-row h3 { grid-column: 1 / -1; }
-}
 
 /* ---------- quirks ---------- */
 

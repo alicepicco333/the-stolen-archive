@@ -1,6 +1,6 @@
-// Proposal B, first screen: the thirty objects turning in a ring between the two lines of the
+// Home page, first screen: the thirty objects turning in a ring between the two lines of the
 // title. three.js r170 through the page's import map, as on the object page (viewer3d.js);
-// hero.js imports this module only after the page has painted.
+// home-hero.js imports this module only after the page has painted.
 //
 // Each object is its lead photo (images/ring, 512px copies) on a flat plate, tinted in the shader
 // the way the site's .duotone tints a photo (grey, then the ink colour's hue), in its own colours
@@ -13,7 +13,7 @@
 // The ring fills the content width; the camera is raised as far as the height of the band allows
 // (8 to 22 degrees; about 20 on phones, where the band takes the ring's own proportions).
 //
-// The ring turns once every TURN seconds while hero.js lets it (not paused, no reduced motion,
+// The ring turns once every TURN seconds while home-hero.js lets it (not paused, no reduced motion,
 // the visitor has not taken over). Dragging turns it, with a little inertia, then it settles on
 // the nearest object; a click on the object in front opens it, a click on another object brings
 // that one to the front. Nothing renders while the ring is off screen or the tab is hidden, or
@@ -51,7 +51,7 @@ export function createRing(box, { groups, onFront, onSettle, onOpen, onTakeOver,
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const canvas = renderer.domElement;
-  canvas.className = 'hero-b__canvas';
+  canvas.className = 'hero__canvas';
   canvas.setAttribute('aria-hidden', 'true');
   // a vertical swipe still scrolls the page on phones; a sideways one turns the ring
   canvas.style.touchAction = 'pan-y';
@@ -323,7 +323,6 @@ export function createRing(box, { groups, onFront, onSettle, onOpen, onTakeOver,
     numbers.forEach((s) => s.scale.set(numW * k, numH * k, 1));
     view = { w, h };
     place(true);
-    canvas.dataset.frame = JSON.stringify({ E: +THREE.MathUtils.radToDeg(E).toFixed(1), D: +D.toFixed(1), w, h, top: Math.round(top), bottom: Math.round(bottom), ppu: +pxPerUnit.toFixed(1) }); // TEMP
     dirty = true;
   }
 

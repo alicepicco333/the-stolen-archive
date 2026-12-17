@@ -4,28 +4,44 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Stolen Archive</title>
-    <meta name="description" content="A virtual exhibition of thirty cultural objects removed from their places of origin during colonial history.">
+    <meta name="description" content="A virtual exhibition of thirty cultural objects removed from their places of origin, most of them during colonial history.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="The Stolen Archive">
+    <meta property="og:title" content="The Stolen Archive">
+    <meta property="og:description" content="A virtual exhibition of thirty cultural objects removed from their places of origin, most of them during colonial history.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="The Stolen Archive">
+    <meta name="twitter:description" content="A virtual exhibition of thirty cultural objects removed from their places of origin, most of them during colonial history.">
     <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
-  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
-  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
     <script src="theme.js"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css">
     <link rel="stylesheet" href="site.css">
+    <link rel="stylesheet" href="home.css">
+    <!-- three.js r170 for the ring on the first screen, as on the object page; home-hero.js
+         loads it only after the page has painted -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+        }
+    }
+    </script>
 </head>
 <body>
     <a class="skip-link" href="#main">Skip to content</a>
 
-    <!-- HEADER: same on every page, set aria-current on the current link -->
+    <!-- HEADER: same on every page -->
     <header class="site-header">
         <div class="site-header__inner grid">
             <a class="wordmark" href="index.html" aria-label="The Stolen Archive, home"><img class="wordmark__icon" src="images/favicon.svg" alt="" width="32" height="32"></a>
             <nav class="site-nav" aria-label="Main">
                 <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
                 <ul class="site-nav__links" id="nav-links">
-                    <li><a href="collection.html"><span class="mono">01</span>Collection</a></li>
-                    <li><a href="tours.html"><span class="mono">02</span>Tours</a></li>
-                    <li><a href="atlas.html"><span class="mono">03</span>Atlas</a></li>
-                    <li><a href="about.html"><span class="mono">04</span>About</a></li>
+                    <li><a href="collection.html">Collection</a></li>
+                    <li><a href="tours.html">Tours</a></li>
+                    <li><a href="atlas.html">Atlas</a></li>
+                    <li><a href="about.html">About</a></li>
                 </ul>
             </nav>
             <div class="site-header__actions">
@@ -41,135 +57,101 @@
 
     <main id="main">
 
-        <!-- HERO: title / rule / intro · facts / inventory strip -->
+        <!-- FIRST SCREEN: the title, with the thirty objects (their lead photos) turning in a ring
+             between its two lines. The caption names the object in front and links to it; the ring
+             itself (home-hero.js, home-ring.js) is hidden from assistive technology, the routes below
+             are the list of all objects. The caption starts on 001 so the first paint already holds
+             the real text. -->
         <section class="hero grid" aria-labelledby="hero-title">
-            <h1 class="hero__title" id="hero-title">
-                <span class="line"><span>The Stolen</span></span>
-                <span class="line"><span>Archive</span></span>
-            </h1>
-            <hr class="hero__rule">
-            <div class="hero__intro">
-                <p>The Stolen Archive is a virtual exhibition which aims to explore the narratives surrounding artifacts that were appropriated during various eras of colonial history.</p>
-                <div class="hero__actions">
-                    <a class="btn btn--signal" href="Object-page.html" data-start-tour="Timeline Tour">Start the tour <span class="arrow" aria-hidden="true">→</span></a>
-                    <a class="btn" href="collection.html">Browse the collection</a>
+            <h1 class="hero__title" id="hero-title"><span class="hero__l1">The Stolen</span> <span class="hero__l2">Archive</span></h1>
+            <p class="hero__lead">A virtual exhibition of thirty cultural objects removed from their places of origin, most of them during colonial history.</p>
+            <div class="hero__ring" id="hero-ring" aria-hidden="true"></div>
+            <div class="hero__now">
+                <div class="hero__cap">
+                    <a class="hero__link" id="hero-link" href="Object-page.html?no=1">
+                        <span class="hero__no mono">001</span>
+                        <span class="hero__name">Benin Bronzes</span>
+                        <span class="hero__route">Benin City <span aria-hidden="true">&gt;</span><span class="visually-hidden">, taken to</span> London</span>
+                        <span class="hero__status mono">Contested</span>
+                    </a>
+                </div>
+                <div class="hero__controls">
+                    <button class="hero__btn" type="button" data-step="-1" aria-label="Previous object"><span aria-hidden="true">&larr;</span></button>
+                    <button class="hero__btn" type="button" data-step="1" aria-label="Next object"><span aria-hidden="true">&rarr;</span></button>
+                    <button class="hero__btn hero__pause" type="button" aria-label="Pause the ring" data-ready="false">Pause</button>
                 </div>
             </div>
-            <dl class="hero__facts">
-                <div><dt>Objects</dt><dd>30</dd></div>
-                <div><dt>Continents</dt><dd>5</dd></div>
-                <div><dt>Rooms</dt><dd>13</dd></div>
-                <div><dt>Floors</dt><dd>2</dd></div>
-                <div><dt>Tours</dt><dd>3</dd></div>
-            </dl>
-            <!-- the 30 objects as a numbered strip, filled by home.js from inventory.js -->
-            <ol class="hero__strip" id="hero-strip" aria-label="The thirty objects"></ol>
+            <p class="visually-hidden" id="hero-live" aria-live="polite"></p>
         </section>
 
-        <!-- MARQUEE: decorative, the same list is in the atlas below -->
-        <div class="marquee">
-            <div class="marquee__track" aria-hidden="true"></div>
-            <div class="marquee__track" aria-hidden="true"></div>
-            <button class="marquee__toggle" type="button" aria-pressed="false" aria-label="Pause the moving list of objects">Pause</button>
-        </div>
-
-        <!-- ERAS -->
-        <section class="section eras" aria-labelledby="eras-title">
-            <div class="grid">
-                <p class="section-label"><b>§01</b> Timeline</p>
-                <h2 class="section-title" id="eras-title" data-reveal>Five eras of appropriation</h2>
-                <div class="eras__tabs tabs" id="era-tabs" role="tablist" aria-label="Eras"></div>
-                <!-- text and images in one panel of fixed height, under the tabs: all three fit
-                     one screen and switching eras does not move the page -->
-                <div class="eras__body" id="era-panel" role="tabpanel" tabindex="0">
-                    <div class="eras__text" id="era-text-wrap" data-reveal>
-                        <h3 id="era-title"></h3>
-                        <p id="era-text"></p>
+        <!-- ROUTES: where each object was taken from (left), where it was taken to (right), one curve
+             per object. The rows are the real content: links on the left, cities on the right.
+             The curves are drawn by home.js and hidden from assistive technology. -->
+        <section class="routes" aria-labelledby="routes-title">
+            <div class="routes__grid grid">
+                <div class="routes__panel">
+                    <h2 class="routes__title" id="routes-title">Where they were taken from, and where to</h2>
+                    <div class="routes__controls" hidden>
+                        <button class="routes__play" type="button" aria-label="Pause the routes">Pause</button>
+                        <span class="routes__year mono" aria-hidden="true"></span>
                     </div>
-                    <div class="eras__images" id="era-images" data-reveal style="--delay: .1s"></div>
+                    <p class="routes__atlas"><a href="atlas.html">All routes on the map <span aria-hidden="true">→</span></a></p>
+                    <!-- one fixed slot: the object (or the city) under the pointer or the keyboard focus;
+                         at rest, object 001. It repeats what the rows already say, so it is hidden
+                         from screen readers. -->
+                    <div class="routes__slot slot" aria-hidden="true"></div>
                 </div>
-            </div>
-        </section>
 
-        <!-- ATLAS -->
-        <section class="section atlas" aria-labelledby="atlas-title">
-            <div class="grid">
-                <p class="section-label"><b>§02</b> Atlas</p>
-                <h2 class="section-title" id="atlas-title" data-reveal>…But where were they taken from?</h2>
-                <div class="atlas__text" data-reveal>
-                    <p class="lead">The thirty objects left their homes in many ways: seized in wars and punitive expeditions, carried off after conquests, divided after excavations, bought from people who had little choice, smuggled, or given as gifts that later changed hands.</p>
-                    <p>Most of the routes end in a few capitals: London, Paris and Berlin above all. Many objects were taken where European powers ruled or dominated, from Benin City in 1897 to Beijing in 1860 and 1900. Others moved between European states at war, like the Horses of Saint Mark or the Codex Gigas.</p>
-                    <p>Putting them side by side shows who was able to take, who has been able to keep, and who has managed to get objects back: the dotted routes have since been reversed.</p>
-                    <p>Every object page says how the object left, who claims it and who holds it, with the sources for each position.</p>
+                <div class="routes__diagram" id="routes-diagram">
+                    <div class="routes__from">
+                        <h3 class="routes__head">Taken from</h3>
+                        <div class="routes__groups" id="routes-from"></div>
+                    </div>
+                    <div class="routes__curves">
+                        <svg class="routes__svg" id="routes-svg" aria-hidden="true" focusable="false">
+                            <g id="routes-paths"></g>
+                            <g id="routes-pulses"></g>
+                        </svg>
+                    </div>
+                    <div class="routes__to">
+                        <h3 class="routes__head">Taken to</h3>
+                        <ul class="routes__holders" id="routes-to"></ul>
+                    </div>
                 </div>
-                <div class="atlas__map-wrap" data-reveal style="--delay: .1s">
-                    <div id="atlas-map" role="region" aria-label="World map with a line from each object's place of origin to the city where it is held today"></div>
-                    <button class="map-motion" type="button" data-route-motion aria-label="Pause the moving routes">Pause</button>
-                    <p class="atlas__legend mono">
-                        <span><span class="legend-dot"></span>Place of origin</span>
-                        <span><span class="legend-square"></span>Held today</span>
-                        <span><span class="legend-square legend-square--former"></span>Former holder</span>
-                        <span><span class="legend-line"></span>Removal</span>
-                        <span><span class="legend-line legend-line--returned"></span>Since returned</span>
-                    </p>
-                    <!-- the same routes as a list, for keyboard and screen reader users (the markers take no focus) -->
-                    <p class="atlas__list-link mono"><a href="atlas.html#atlas-list">All 30 routes as a list (Atlas) <span aria-hidden="true">→</span></a></p>
-                </div>
+
+                <!-- phones: the same routes as a list, grouped by the city they were taken to -->
+                <div class="hlist" id="routes-list"></div>
             </div>
         </section>
 
         <!-- TOURS -->
-        <section class="section tours" aria-labelledby="tours-title">
+        <section class="tours" aria-labelledby="tours-title">
             <div class="grid">
-                <p class="section-label"><b>§03</b> Tours</p>
-                <h2 class="section-title" id="tours-title" data-reveal>A virtual journey through history's stolen treasures</h2>
-                <ol class="tour-rows">
-                    <li class="tour-row" data-reveal>
-                        <a href="Object-page.html" data-start-tour="Timeline Tour">
-                            <span class="outline-num" aria-hidden="true">01</span>
-                            <h3>Timeline</h3>
-                            <p>Discover the historical and artistic value of looted items through a chronological journey, highlighting their cultural and historical significance.</p>
-                            <span class="arrow" aria-hidden="true">→</span>
-                        </a>
+                <h2 class="tours__title" id="tours-title">Tours</h2>
+                <ul class="tours__list">
+                    <li>
+                        <h3>Timeline</h3>
+                        <p>The thirty objects in chronological order.</p>
+                        <a href="Object-page.html" data-start-tour="Timeline Tour">Start the Timeline tour <span aria-hidden="true">→</span></a>
                     </li>
-                    <li class="tour-row" data-reveal>
-                        <a href="Object-page.html" data-start-tour="Colonial Conquests Tour">
-                            <span class="outline-num" aria-hidden="true">02</span>
-                            <h3>Colonial Conquests</h3>
-                            <p>Understand the social and political consequences of colonialism and looting, examining the stories behind the removal of these treasures.</p>
-                            <span class="arrow" aria-hidden="true">→</span>
-                        </a>
+                    <li>
+                        <h3>Colonial Conquests</h3>
+                        <p>The thirty objects through the conquests that took them.</p>
+                        <a href="Object-page.html" data-start-tour="Colonial Conquests Tour">Start the Colonial Conquests tour <span aria-hidden="true">→</span></a>
                     </li>
-                    <li class="tour-row" data-reveal>
-                        <a href="Object-page.html" data-start-tour="Geo Tour">
-                            <span class="outline-num" aria-hidden="true">03</span>
-                            <h3>Geo</h3>
-                            <p>Explore the geographical origins of these items and the historical events tied to their creation and looting, tracing their journey across the globe.</p>
-                            <span class="arrow" aria-hidden="true">→</span>
-                        </a>
+                    <li>
+                        <h3>Geo</h3>
+                        <p>The thirty objects continent by continent.</p>
+                        <a href="Object-page.html" data-start-tour="Geo Tour">Start the Geo tour <span aria-hidden="true">→</span></a>
                     </li>
-                </ol>
-                <p class="tours__more"><a class="btn" href="tours.html#preferences">Personalize length and complexity <span class="arrow" aria-hidden="true">→</span></a></p>
+                </ul>
+                <p class="tours__more"><a href="tours.html#preferences">Choose a shorter or longer tour</a></p>
             </div>
-        </section>
-
-        <!-- STATEMENT -->
-        <section class="section statement" aria-labelledby="statement-title">
-            <div class="grid">
-                <p class="section-label" id="statement-title"><b>§04</b> Why this matters</p>
-                <p class="statement__text" data-reveal>Our virtual tours aim to educate, provoke thought, and foster dialogue about the lasting impacts of <em>colonialism</em> on cultural heritage.</p>
-                <div class="statement__body" data-reveal style="--delay: .1s">
-                    <p>By digitally reuniting these objects with their stories, we hope to contribute to the ongoing conversation about repatriation and cultural preservation.</p>
-                    <p><a class="btn" href="collection.html">Discover the collection <span class="arrow" aria-hidden="true">→</span></a></p>
-                </div>
-            </div>
-            <div class="statement__art engraving engraving--3" aria-hidden="true"></div>
         </section>
     </main>
 
-    <!-- FOOTER: same on every page -->
+    <!-- FOOTER: same on every page (without the repeated wordmark) -->
     <footer class="site-footer grid">
-        <p class="site-footer__word" aria-hidden="true">The Stolen <span>Archive</span></p>
         <div class="site-footer__col">
             <h2>Explore</h2>
             <ul>
@@ -195,10 +177,11 @@
     </footer>
 
     <script src="site.js"></script>
-    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
     <script src="inventory.js"></script>
-    <script src="timeline.js"></script>
-    <script src="atlas-map.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
     <script src="home.js"></script>
+    <script type="module" src="home-hero.js"></script>
 </body>
 </html>

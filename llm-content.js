@@ -74,7 +74,7 @@ const LLMContent = {
     image.alt = content.alt.alt;
   },
 
-  // WAI-ARIA tabs, like the eras on the home page: one Tab stop, the arrow keys move and
+  // WAI-ARIA tabs: one Tab stop, the arrow keys move and
   // select, Home and End jump to the ends. focusTab: the tab to focus after a redraw.
   renderDeepdive(content, focusTab) {
     const section = document.getElementById('deepdive');
