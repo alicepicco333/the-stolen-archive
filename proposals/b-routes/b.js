@@ -2,12 +2,13 @@
 // taken to (right), one curve per object between them. Needs inventory.js (INVENTORY, PLACES,
 // invNo), GSAP + DrawSVGPlugin, and ../../perspectives.json for each object's status.
 //
-// On load the curves are drawn in the order the objects were taken (the year in how.label;
-// objects with no year last), so the cities fill up; then, for each returned object, a short
-// stroke runs back along its route, its tick in the city empties and "back <year>" appears by
-// its place of origin. Every route ends as a plain solid hairline. One timeline, with Pause /
-// Play / Replay; prefers-reduced-motion shows the finished diagram. At rest one object (001)
-// is selected, so its route, photo and story are on the first screen. Phones get a list.
+// When the diagram scrolls into view (ScrollTrigger, once) the curves are drawn in the order the
+// objects were taken (the year in how.label; objects with no year last), so the cities fill up;
+// then, for each returned object, a short stroke runs back along its route, its tick in the city
+// empties and "back <year>" appears by its place of origin. Every route ends as a plain solid
+// hairline. One timeline, with Play / Pause / Replay; prefers-reduced-motion shows the finished
+// diagram. At rest one object (001) is selected, so one route, its photo and its story are
+// shown next to the diagram. Phones get a list.
 
 (function () {
   const ROOT = '../../';
@@ -92,11 +93,13 @@
   const REGIONS = ['Africa', 'Americas', 'Asia', 'Europe', 'Oceania'];
   const regions = REGIONS.map((r) => ({ name: r, items: takeOrder.filter((o) => o.region === r) }));
 
+  // each object's status, also read by the first screen (hero.js), so it is fetched once
   let status = {};
-  fetch(ROOT + 'perspectives.json')
+  window.archiveStatus = fetch(ROOT + 'perspectives.json')
     .then((r) => r.json())
-    .then((d) => { status = d.objects || {}; render(); })
-    .catch(() => {});
+    .then((d) => d.objects || {})
+    .catch(() => ({}));
+  window.archiveStatus.then((s) => { status = s; render(); });
   function statusOf(o) {
     const s = status[o.no] && status[o.no].status;
     return s ? { label: clean(s.label), kind: s.kind } : null;
@@ -108,7 +111,7 @@
 
   fromBox.innerHTML = regions.map((r) => `
     <div class="group" style="--n: ${r.items.length}">
-      <h3 class="group__name">${r.name}</h3>
+      <h4 class="group__name">${r.name}</h4>
       <ul>${r.items.map((o) => `
         <li><a class="origin" href="${objHref(o)}" data-no="${o.no}"><span class="origin__place">${esc(o.place)}</span>${o.returned ? ` <span class="origin__back">back ${o.backYear}</span>` : ''} <span class="origin__no">${invNo(o.no)}</span><span class="visually-hidden">: ${esc(o.title)}, taken to ${esc(o.city)}</span></a></li>`).join('')}
       </ul>
@@ -138,7 +141,7 @@
     const n = c.items.length;
     return `
     <section class="hlist__group${n === 1 ? ' hlist__group--single' : ''}${c.key === SEVERAL ? ' hlist__group--several' : ''}" aria-labelledby="hl-${c.key}" style="--n: ${n}">
-      <h2 class="hlist__city" id="hl-${c.key}">${esc(c.name)}${c.key === SEVERAL ? '' : ` <span class="mono"><span aria-hidden="true">${n}${backWords(n, c.back)}</span><span class="visually-hidden">${countWords(n, c.back)}</span></span>`}</h2>
+      <h3 class="hlist__city" id="hl-${c.key}">${esc(c.name)}${c.key === SEVERAL ? '' : ` <span class="mono"><span aria-hidden="true">${n}${backWords(n, c.back)}</span><span class="visually-hidden">${countWords(n, c.back)}</span></span>`}</h3>
       <ul>${c.items.map((o) => `
         <li><a href="${objHref(o)}">
           <span class="hlist__obj"><span class="hlist__title">${esc(o.title)}</span>, from ${esc(o.place)}</span>
@@ -302,14 +305,22 @@
     sync();
   }
 
+  // the drawing starts when the diagram scrolls into view (once); until then the routes are
+  // not drawn yet and the button offers Play
+  const begun = () => tl && (tl.time() > 0 || tl.isActive());
+  function begin() {
+    if (!tl || begun()) return;
+    tl.play(0);
+    setButton('pause');
+  }
   function start() {
     if (!layout()) return; // phones: no diagram
-    if (window.gsap && window.DrawSVGPlugin && !reduce.matches) {
-      gsap.registerPlugin(DrawSVGPlugin);
+    if (window.gsap && window.DrawSVGPlugin && window.ScrollTrigger && !reduce.matches) {
+      gsap.registerPlugin(DrawSVGPlugin, ScrollTrigger);
       build();
       controls.hidden = false;
-      setButton('pause');
-      tl.play(0);
+      setButton('play');
+      ScrollTrigger.create({ trigger: diagram, start: 'top 70%', once: true, onEnter: begin });
     } else {
       controls.hidden = true;
       showFinished();
@@ -319,7 +330,8 @@
   // the rows' positions depend on the fonts: start once they are in
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(start));
 
-  // new size: a drawing under way jumps to its end (its lengths would no longer match)
+  // new size: a drawing under way jumps to its end (its lengths would no longer match); one
+  // that has not begun is set up again with the new lengths
   let resizeFrame = 0;
   let started = false;
   new ResizeObserver(() => {
@@ -327,13 +339,17 @@
     resizeFrame = requestAnimationFrame(() => {
       if (!wide.matches) return;
       if (!started) { started = true; return; } // the first call is the initial layout
+      if (tl && !begun()) { layout(); build(); return; }
       if (tl && tl.progress() < 1) tl.progress(1);
       layout();
     });
   }).observe(diagram);
   reduce.addEventListener?.('change', () => { if (reduce.matches) { controls.hidden = true; showFinished(); } });
   // the diagram can appear later (a phone turned sideways, a window made wider)
-  wide.addEventListener?.('change', () => { if (wide.matches && !tl) requestAnimationFrame(() => { if (layout()) showFinished(); }); });
+  wide.addEventListener?.('change', () => {
+    if (wide.matches && !tl) requestAnimationFrame(() => { if (layout()) showFinished(); });
+    render();
+  });
 
   // ---------- pointer and keyboard: highlight one object or one city ----------
   // At rest one object is selected (001), so the first screen shows one route followed end to
@@ -344,9 +360,19 @@
   let pinned = null;  // a city chosen with a click / Enter stays highlighted
   let leaveTimer = 0;
 
+  // the 960px display copies in images/display/ (same base name, always .jpg); the slot sits
+  // below the first screen, so its photo is only fetched once the routes are in view (and only
+  // where the slot is shown)
+  let near = false;
+  new IntersectionObserver(([e], io) => {
+    if (!e.isIntersecting) return;
+    near = true;
+    io.disconnect();
+    render();
+  }, { rootMargin: '0px 0px -40px 0px' }).observe(section); // the section starts right at the fold: wait until it is really in view
   const imgCache = {};
   function photo(o) {
-    const src = ROOT + o.images[0];
+    const src = ROOT + 'images/display/' + o.images[0].split('/').pop().replace(/\.[a-z]+$/i, '.jpg');
     if (!imgCache[src]) {
       const img = new Image();
       img.decoding = 'async';
@@ -383,7 +409,7 @@
     if (sel.type === 'obj') {
       const o = byNo[sel.no];
       const s = statusOf(o);
-      const img = photo(o);
+      const img = near && wide.matches ? photo(o) : null;
       slot.innerHTML = `
         <figure class="duotone slot__photo"></figure>
         <p class="slot__meta mono"><span>${invNo(o.no)}</span><span${s && s.kind === 'returned' ? ' class="slot__back"' : ''}>${s ? esc(s.label) : ''}</span></p>
@@ -392,6 +418,7 @@
         <p class="slot__how">${esc(clean(o.how.label))}</p>${s && s.note ? `
         <p class="slot__how slot__note">${esc(s.note)}</p>` : ''}`;
       const fig = slot.querySelector('.slot__photo');
+      if (!img) return;
       fig.appendChild(img);
       fig.classList.toggle('is-loading', !img.complete);
       if (!img.complete) img.addEventListener('load', () => fig.classList.remove('is-loading'), { once: true });

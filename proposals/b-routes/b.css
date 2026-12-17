@@ -1,19 +1,148 @@
 /* Home proposal B, "Routes". Layout only: colours, fonts and components come from site.css.
-   First screen (960px and wider): a panel (title, intro, key, the slot) and the diagram
-   (places of origin | curves | holding cities). Narrower: the same routes as a list by city. */
+   First screen: the title at the site's hero scale, its two lines around a ring of the objects
+   (hero.js, ring.js), the lead, and a caption naming the object in front.
+   Below: the routes (960px and wider: a panel with the slot, and the diagram places of origin |
+   curves | holding cities; narrower: the same routes as a list by city). */
 
 /* ---------- the first screen ---------- */
 
-.routes { padding-block: clamp(10px, 2vh, 24px); }
+/* wide screens: "The Stolen" with the lead beside it / the ring / "Archive" with the caption
+   beside it. The title is sized like the site's hero title (by width and height), kept to 60% of
+   the width so the lead has room beside the first line. */
+.hero-b {
+    --title: clamp(3.25rem, min(17svh, calc((100vw - 2 * var(--margin)) * 0.115)), 15rem);
+    height: calc(100svh - var(--header-h) - 1px);
+    min-height: 34rem;
+    padding-block: clamp(0.75rem, 2vh, 1.75rem) clamp(1rem, 2.5vh, 2rem);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    row-gap: clamp(0.25rem, 1.2vh, 0.875rem);
+}
+/* the h1 spans the three rows (subgrid): its first line sits above the ring, its second below */
+.hero-b__title {
+    grid-column: 1 / -1;
+    grid-row: 1 / 4;
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+    font-size: var(--title);
+    line-height: 0.8;
+    letter-spacing: -0.035em;
+    text-transform: uppercase;
+}
+.hero-b__l1, .hero-b__l2 { white-space: nowrap; padding-bottom: 0.04em; }
+.hero-b__l1 { grid-column: 1 / 9; grid-row: 1; align-self: end; }
+.hero-b__l2 { grid-column: 1 / 7; grid-row: 3; align-self: end; }
+.hero-b__lead {
+    grid-column: 9 / -1;
+    grid-row: 1;
+    align-self: end;
+    margin: 0;
+    font-size: clamp(1.125rem, 0.8rem + 0.45vw, 1.375rem);
+    line-height: 1.4;
+}
+
+/* the ring: a flat band from edge to edge of the window, nothing behind it but the page */
+.hero-b__ring { grid-column: 1 / -1; grid-row: 2; position: relative; min-height: 0; margin-inline: calc(50% - 50vw); }
+.hero-b__canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; }
+.hero-b__canvas.is-dragging { cursor: grabbing; }
+.hero-b.is-flat .hero-b__ring { visibility: hidden; }
+
+/* the caption: the object in front. Its height is fixed (two lines for the longest titles), so
+   the ring never changes size when the caption changes. */
+.hero-b__now {
+    grid-column: 7 / -1;
+    grid-row: 3;
+    align-self: end;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--gutter);
+    min-width: 0;
+}
+.hero-b__link {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 6.9rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "no status" "name name" "route route";
+    align-content: end;
+    column-gap: 1rem;
+    text-decoration: none;
+}
+.hero-b__no, .hero-b__status { font-size: 0.75rem; line-height: 1.6; color: var(--fg-muted); text-transform: uppercase; }
+.hero-b__no { grid-area: no; }
+.hero-b__status { grid-area: status; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-b__status.is-returned { color: var(--signal); }
+.hero-b__name {
+    grid-area: name;
+    margin: 0.15rem 0 0.3rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.375rem, 1rem + 0.9vw, 1.875rem);
+    line-height: 1;
+    text-transform: uppercase;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    transition: color 0.2s ease;
+}
+.hero-b__route { grid-area: route; font-size: 1rem; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-b__link:hover .hero-b__name, .hero-b__link.is-hot .hero-b__name { color: var(--signal); }
+
+.hero-b__controls { flex: none; display: flex; gap: 0.5rem; padding-bottom: 0.2rem; }
+.hero-b__btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius);
+    background: none;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease, transform 0.12s ease-out;
+}
+.hero-b__btn > span { font-family: var(--font-text); font-size: 1.125rem; line-height: 1; }
+.hero-b__pause { min-width: 5.5rem; }
+.hero-b__pause[data-ready="false"] { visibility: hidden; }
+.hero-b__btn:hover { border-color: var(--signal); color: var(--signal); }
+.hero-b__btn:active { transform: scale(0.97); }
+
+/* narrower or taller screens: everything in one column, the ring a fixed band */
+@media (max-width: 1099px) {
+    .hero-b {
+        --title: clamp(3.25rem, min(17svh, calc((100vw - 2 * var(--margin)) / 5.3)), 15rem);
+        height: auto;
+        min-height: 0;
+        grid-template-rows: auto clamp(15rem, 40svh, 30rem) auto auto auto;
+    }
+    .hero-b__l1, .hero-b__l2 { grid-column: 1 / -1; }
+    .hero-b__now { grid-column: 1 / -1; grid-row: 4; margin-top: 0.5rem; }
+    .hero-b__lead { grid-column: 1 / -1; grid-row: 5; align-self: start; margin-top: 1.25rem; max-width: 36rem; font-size: 1.125rem; }
+}
+@media (max-width: 600px) {
+    .hero-b { grid-template-rows: auto clamp(14rem, 34svh, 24rem) auto auto auto; }
+    .hero-b__lead { margin-top: 1rem; }
+    .hero-b__now { flex-direction: column; align-items: stretch; gap: 0.5rem; }
+    .hero-b__link { height: 6.4rem; }
+    .hero-b__name { font-size: 1.375rem; }
+    .hero-b__controls { padding-bottom: 0; }
+}
+
+/* ---------- routes ---------- */
+
+.routes { border-top: 1px solid var(--rule); padding-block: clamp(2.5rem, 6vw, 5rem); }
 
 .routes__panel { display: flex; flex-direction: column; min-height: 0; }
 .routes__title {
-    font-size: clamp(1.625rem, 1.1rem + 0.8vw, 2rem);
-    line-height: 0.95;
+    font-size: clamp(1.5rem, 1rem + 0.9vw, 2rem);
+    line-height: 1;
     text-transform: uppercase;
-    margin-bottom: 0.9rem;
+    margin-bottom: 1.25rem;
 }
-.routes__intro { font-size: 1rem; line-height: 1.5; margin-bottom: 1.1rem; }
 
 .routes__controls { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 1rem; }
 .routes__controls[hidden] { display: none; }
@@ -27,7 +156,6 @@
     font-family: var(--font-mono);
     font-size: 0.6875rem;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
     cursor: pointer;
     transition: border-color 0.2s ease, color 0.2s ease;
 }
@@ -93,12 +221,14 @@
 
 /* ---------- the diagram ---------- */
 
+/* every row (an origin, or a city holding one object) at least 27px tall at any screen height
+   (WCAG 2.5.8); the diagram is as tall as its rows and the page scrolls past it */
 .routes__diagram {
     --head: 1.75rem;
-    --row-font: clamp(12px, 1.55vh, 14px);
+    --row: 27px;
+    --row-font: 0.875rem;
     display: grid;
     grid-template-columns: auto minmax(6rem, 1fr) max-content;
-    min-height: 0;
 }
 .routes__from, .routes__to { display: flex; flex-direction: column; min-height: 0; }
 .routes__head {
@@ -115,15 +245,15 @@
 
 /* places of origin: one row per object, grouped by region; the rows are right-aligned so each
    curve starts where its label ends */
-.routes__groups { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.routes__groups { display: flex; flex-direction: column; }
 .group {
     position: relative;
-    flex: var(--n) 1 0;
-    min-height: 0;
+    flex: none;
+    height: calc(var(--n) * var(--row) + 1px);
     display: flex;
     border-top: 1px solid var(--rule);
 }
-.group + .group { margin-top: clamp(4px, 0.8vh, 8px); }
+.group + .group { margin-top: 8px; }
 .group__name {
     position: absolute;
     left: 0;
@@ -133,7 +263,6 @@
     align-items: center;
     font-family: var(--font-mono);
     font-size: 0.625rem;
-    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--fg-muted);
 }
@@ -183,7 +312,7 @@
 
 /* cities they were taken to: each block as tall as the number of objects taken there, one tick
    per object (filled when it arrives, empty again once it has gone back) */
-.routes__holders { flex: 1 1 0; min-height: 0; list-style: none; display: flex; flex-direction: column; gap: clamp(3px, 0.7vh, 6px); padding-top: 1px; }
+.routes__holders { flex: 1 1 0; min-height: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; padding-top: 1px; }
 .holder { flex: var(--n) 1 0; min-height: 0; display: flex; }
 .holder__btn {
     position: relative;
@@ -208,7 +337,7 @@
 .holder__ticks i.is-on { background: var(--signal); }
 .holder__ticks i.is-out.is-on { background: color-mix(in srgb, var(--signal) 40%, transparent); }
 /* "Several museums" (Nok, no single holder) last, under a rule */
-.holder--several { margin-top: clamp(2px, 0.6vh, 6px); padding-top: clamp(3px, 0.7vh, 7px); border-top: 1px solid var(--rule); }
+.holder--several { margin-top: 4px; padding-top: 5px; border-top: 1px solid var(--rule); }
 .holder__label {
     display: flex;
     align-items: center;
@@ -261,18 +390,21 @@
 .hlist a:hover .hlist__title { color: var(--signal); }
 
 @media (min-width: 960px) {
-    /* the header is 72px plus its 1px rule */
-    .routes { height: calc(100svh - var(--header-h) - 1px); min-height: 560px; }
-    .routes__grid { height: 100%; grid-template-rows: minmax(0, 1fr); }
-    .routes__panel { grid-column: 1 / span 3; }
+    /* the panel stays in view while the diagram scrolls past (one screen tall at most) */
+    .routes__grid { align-items: start; }
+    .routes__panel {
+        grid-column: 1 / span 3;
+        position: sticky;
+        top: calc(var(--header-h) + 1.25rem);
+        height: min(calc(100svh - var(--header-h) - 2.5rem), 52rem);
+    }
     .routes__diagram { grid-column: 4 / -1; }
     .hlist { display: none; }
 }
 @media (max-width: 959px) {
-    .routes { padding-block: 1.5rem 2.5rem; }
+    .routes { padding-block: 2rem 2.5rem; }
     .routes__panel, .hlist { grid-column: 1 / -1; }
     .routes__diagram, .routes__controls, .routes__slot { display: none !important; }
-    .routes__intro { max-width: 34rem; }
     .routes__atlas { margin-bottom: 1.75rem; }
 }
 

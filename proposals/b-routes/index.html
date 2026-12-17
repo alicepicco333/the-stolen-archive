@@ -4,13 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Stolen Archive | home proposal B, routes</title>
-    <meta name="description" content="A virtual exhibition of thirty cultural objects removed from their places of origin during colonial history.">
+    <meta name="description" content="A virtual exhibition of thirty cultural objects removed from their places of origin, most of them during colonial history.">
     <link rel="icon" type="image/svg+xml" href="../../images/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="../../images/favicon-32.png">
     <link rel="apple-touch-icon" href="../../images/apple-touch-icon.png">
     <script src="../../theme.js"></script>
     <link rel="stylesheet" href="../../site.css">
     <link rel="stylesheet" href="b.css">
+    <!-- three.js r170 for the ring on the first screen, as on the object page; hero.js loads it
+         only after the page has painted -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+    }
+    </script>
 </head>
 <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -22,10 +32,10 @@
             <nav class="site-nav" aria-label="Main">
                 <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
                 <ul class="site-nav__links" id="nav-links">
-                    <li><a href="../../collection.html"><span class="mono">01</span>Collection</a></li>
-                    <li><a href="../../tours.html"><span class="mono">02</span>Tours</a></li>
-                    <li><a href="../../atlas.html"><span class="mono">03</span>Atlas</a></li>
-                    <li><a href="../../about.html"><span class="mono">04</span>About</a></li>
+                    <li><a href="../../collection.html">Collection</a></li>
+                    <li><a href="../../tours.html">Tours</a></li>
+                    <li><a href="../../atlas.html">Atlas</a></li>
+                    <li><a href="../../about.html">About</a></li>
                 </ul>
             </nav>
             <div class="site-header__actions">
@@ -41,14 +51,39 @@
 
     <main id="main">
 
+        <!-- FIRST SCREEN: the title, with the objects turning in a ring between its two lines.
+             ?hero=scans (default on wider screens): the seven 3D scans of the objects themselves;
+             ?hero=photos (default on phones): the thirty lead photos. The caption names the object
+             in front and links to it; the ring itself (hero.js, ring.js) is hidden from assistive
+             technology, the routes below are the list of all objects. The caption starts on 001
+             so the first paint already holds the real text. -->
+        <section class="hero-b grid" aria-labelledby="hero-title">
+            <h1 class="hero-b__title" id="hero-title"><span class="hero-b__l1">The Stolen</span> <span class="hero-b__l2">Archive</span></h1>
+            <p class="hero-b__lead">A virtual exhibition of thirty cultural objects removed from their places of origin, most of them during colonial history.</p>
+            <div class="hero-b__ring" id="hero-ring" aria-hidden="true"></div>
+            <div class="hero-b__now">
+                <a class="hero-b__link" id="hero-link" href="../../Object-page.html?no=1">
+                    <span class="hero-b__no mono">001</span>
+                    <span class="hero-b__name">Benin Bronzes</span>
+                    <span class="hero-b__route">Benin City <span aria-hidden="true">&gt;</span><span class="visually-hidden">, taken to</span> London</span>
+                    <span class="hero-b__status mono">Contested</span>
+                </a>
+                <div class="hero-b__controls">
+                    <button class="hero-b__btn" type="button" data-step="-1" aria-label="Previous object"><span aria-hidden="true">&larr;</span></button>
+                    <button class="hero-b__btn" type="button" data-step="1" aria-label="Next object"><span aria-hidden="true">&rarr;</span></button>
+                    <button class="hero-b__btn hero-b__pause" type="button" aria-label="Pause the ring" data-ready="false">Pause</button>
+                </div>
+            </div>
+            <p class="visually-hidden" id="hero-live" aria-live="polite"></p>
+        </section>
+
         <!-- ROUTES: where each object was taken from (left), where it was taken to (right), one curve
              per object. The rows are the real content: links on the left, cities on the right.
              The curves are drawn by b.js and hidden from assistive technology. -->
         <section class="routes" aria-labelledby="routes-title">
             <div class="routes__grid grid">
                 <div class="routes__panel">
-                    <h1 class="routes__title" id="routes-title">The Stolen Archive</h1>
-                    <p class="routes__intro">A virtual exhibition of thirty cultural objects removed from their places of origin during colonial history.</p>
+                    <h2 class="routes__title" id="routes-title">Where they were taken from, and where to</h2>
                     <div class="routes__controls" hidden>
                         <button class="routes__play" type="button" aria-label="Pause the routes">Pause</button>
                         <span class="routes__year mono" aria-hidden="true"></span>
@@ -62,7 +97,7 @@
 
                 <div class="routes__diagram" id="routes-diagram">
                     <div class="routes__from">
-                        <h2 class="routes__head">Taken from</h2>
+                        <h3 class="routes__head">Taken from</h3>
                         <div class="routes__groups" id="routes-from"></div>
                     </div>
                     <div class="routes__curves">
@@ -72,7 +107,7 @@
                         </svg>
                     </div>
                     <div class="routes__to">
-                        <h2 class="routes__head">Taken to</h2>
+                        <h3 class="routes__head">Taken to</h3>
                         <ul class="routes__holders" id="routes-to"></ul>
                     </div>
                 </div>
@@ -138,6 +173,8 @@
     <script src="../../inventory.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
     <script src="b.js"></script>
+    <script type="module" src="hero.js"></script>
 </body>
 </html>
